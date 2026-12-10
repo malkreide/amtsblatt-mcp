@@ -47,11 +47,11 @@ def _json_out(payload: dict, provenance: str) -> str:
 def _note(text: str, provenance: str) -> str:
     """A refusal or a degraded answer, wearing the same envelope as a result.
 
-    OBS-001: every tool here returns `str`, so a client cannot tell "nothing
-    matched" from "the source was unreachable" by looking at a status field —
-    both come back as `isError: false` with prose inside. A successful answer
-    ends in `_provenance: live_api_`; without this helper the failure paths
-    ended in nothing at all, which left German prose as the only signal.
+    OBS-001: every tool here returns `str`. The tools raise this text as a
+    `ToolError`, so a refusal or outage arrives as `isError: true`, and the
+    footer says which of the two it was. A successful answer ends in
+    `_provenance: live_api_`; without this helper the failure paths ended in
+    nothing at all, which left German prose as the only signal.
 
     With it, the three outcomes are one field apart rather than one sentence
     apart: `live_api`, `refused` (policy said no), `degraded` (the source could

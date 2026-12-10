@@ -38,6 +38,7 @@ from amtsblatt_mcp.server import (
     gazette_search_publications,
 )
 
+from ._tool_error import expect_tool_error
 from .fixtures import MOCK_RUBRICS, MOCK_SEARCH, MOCK_XML_BLOCKED_RUBRIC
 
 
@@ -201,7 +202,9 @@ async def test_blocked_rubric_returns_explanation_and_makes_no_call(blocked):
         route = respx.get(f"{GAZETTE_BASE}/publications").mock(
             return_value=httpx.Response(200, json=MOCK_SEARCH)
         )
-        result = await gazette_search_publications(SearchInput(rubric=blocked, keyword="Muster"))
+        result = await expect_tool_error(
+            gazette_search_publications(SearchInput(rubric=blocked, keyword="Muster"))
+        )
 
     # No data reached the user...
     assert route.call_count == 0
@@ -219,7 +222,9 @@ async def test_blocked_sub_rubric_is_also_refused():
         route = respx.get(f"{GAZETTE_BASE}/publications").mock(
             return_value=httpx.Response(200, json=MOCK_SEARCH)
         )
-        result = await gazette_search_publications(SearchInput(sub_rubric="KK01"))
+        result = await expect_tool_error(
+            gazette_search_publications(SearchInput(sub_rubric="KK01"))
+        )
     assert route.call_count == 0
     assert "KK01" in result
     assert "Freigabe-Liste" in result or "nicht erschlossen" in result
@@ -265,7 +270,7 @@ async def test_get_publication_refuses_content_from_a_blocked_rubric():
         respx.get(f"{GAZETTE_BASE}/publications/{pub_id}/xml").mock(
             return_value=httpx.Response(200, text=MOCK_XML_BLOCKED_RUBRIC)
         )
-        result = await gazette_get_publication(PublicationInput(id=pub_id))
+        result = await expect_tool_error(gazette_get_publication(PublicationInput(id=pub_id)))
 
     # The body text was fetched but must NOT be rendered.
     assert "Konkurseröffnung über" not in result
@@ -376,7 +381,7 @@ class TestListRubricsCoverage:
         _reset_rubrics_cache()
         with respx.mock:
             respx.get(f"{GAZETTE_BASE}/rubrics").mock(side_effect=httpx.ConnectError("down"))
-            result = await gazette_list_rubrics(RubricsInput())
+            result = await expect_tool_error(gazette_list_rubrics(RubricsInput()))
         assert "KEIN leeres Ergebnis" in result
 
     @pytest.mark.asyncio

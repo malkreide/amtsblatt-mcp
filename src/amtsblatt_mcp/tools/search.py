@@ -17,6 +17,8 @@ import asyncio
 import logging
 from typing import Any
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from .._app import mcp
 from .._envelope import _handle_error, _json_out, _md, _note
 from .._http import _search
@@ -152,7 +154,7 @@ async def gazette_search_publications(params: SearchInput) -> str:
     # blocked rubric never even reveals whether it exists upstream.
     for code, kind in ((params.rubric, "rubric"), (params.sub_rubric, "subRubric")):
         if code and not is_green(code):
-            return _note(explain_blocked(code, kind=kind), "refused")
+            raise ToolError(_note(explain_blocked(code, kind=kind), "refused"))
 
     try:
         if params.rubric:
@@ -181,7 +183,7 @@ async def gazette_search_publications(params: SearchInput) -> str:
             }
         )
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
     content = data.get("content", []) or []
     total = data.get("total")
@@ -277,7 +279,7 @@ async def gazette_search_detailed(params: DetailedSearchInput) -> str:
     # Same green gate as the plain search, before any network call.
     for code, kind in ((params.rubric, "rubric"), (params.sub_rubric, "subRubric")):
         if code and not is_green(code):
-            return _note(explain_blocked(code, kind=kind), "refused")
+            raise ToolError(_note(explain_blocked(code, kind=kind), "refused"))
 
     try:
         if params.rubric:
@@ -302,7 +304,7 @@ async def gazette_search_detailed(params: DetailedSearchInput) -> str:
             }
         )
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
     content = data.get("content", []) or []
     total = data.get("total")
@@ -578,7 +580,7 @@ async def gazette_search_procurement(params: ProcurementInput) -> str:
             }
         )
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
     content = data.get("content", []) or []
     total = data.get("total")

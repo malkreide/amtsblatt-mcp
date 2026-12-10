@@ -27,6 +27,7 @@ from amtsblatt_mcp.constants import GAZETTE_BASE, GAZETTE_MAX_DETAIL_N
 from amtsblatt_mcp.inputs import DetailedSearchInput
 from amtsblatt_mcp.server import gazette_search_detailed
 
+from ._tool_error import expect_tool_error
 from .fixtures import (
     MOCK_RUBRICS,
     MOCK_SEARCH,
@@ -173,7 +174,7 @@ async def test_blocked_rubric_filter_is_refused_before_any_call():
         search = respx.get(f"{GAZETTE_BASE}/publications").mock(
             return_value=httpx.Response(200, json=MOCK_SEARCH)
         )
-        result = await gazette_search_detailed(DetailedSearchInput(rubric="KK"))
+        result = await expect_tool_error(gazette_search_detailed(DetailedSearchInput(rubric="KK")))
 
     assert not search.called
     assert "KK" in result

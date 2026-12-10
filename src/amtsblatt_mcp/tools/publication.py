@@ -15,6 +15,8 @@ import logging
 import xml.etree.ElementTree as ET
 from typing import Any
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from .._app import mcp
 from .._envelope import _handle_error, _json_out, _md, _note
 from .._http import _get_text
@@ -111,7 +113,10 @@ async def gazette_get_publication(params: PublicationInput) -> str:
     """
     parsed, refusal = await _fetch_publication_gated(params.id)
     if refusal is not None:
-        return refusal
+        # Refused or degraded: the envelope text stays intact, but the call is
+        # flagged `isError` so a client that only reads the flag (a shell
+        # pipeline, a retry loop) cannot mistake it for a result.
+        raise ToolError(refusal)
     assert parsed is not None  # refusal is None ⇒ parsed is set
 
     meta = parsed["meta"]

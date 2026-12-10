@@ -17,6 +17,7 @@ from amtsblatt_mcp.constants import ALLOWED_HOSTS, ATTRIBUTION, GAZETTE_BASE, Eg
 from amtsblatt_mcp.inputs import PublicationInput, StatusInput
 from amtsblatt_mcp.server import gazette_get_publication, gazette_source_status
 
+from ._tool_error import expect_tool_error
 from .fixtures import (
     MOCK_XML_HR03,
     MOCK_XML_MALFORMED,
@@ -83,7 +84,7 @@ async def test_get_publication_reports_malformed_xml_without_a_traceback():
         respx.get(f"{GAZETTE_BASE}/publications/{pub_id}/xml").mock(
             return_value=httpx.Response(200, text=MOCK_XML_MALFORMED)
         )
-        result = await gazette_get_publication(PublicationInput(id=pub_id))
+        result = await expect_tool_error(gazette_get_publication(PublicationInput(id=pub_id)))
     assert "konnte nicht geparst werden" in result
     assert "Traceback" not in result
 
