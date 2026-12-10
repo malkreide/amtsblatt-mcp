@@ -23,6 +23,7 @@ from amtsblatt_mcp.server import (
 )
 from amtsblatt_mcp.tools.search import _procurement_scope
 
+from ._tool_error import expect_tool_error
 from .fixtures import (
     MOCK_RUBRICS,
     MOCK_SEARCH,
@@ -475,7 +476,7 @@ async def test_api_unreachable_returns_explanation_not_empty_result():
         respx.get(f"{GAZETTE_BASE}/publications").mock(
             side_effect=httpx.ConnectError("connection refused")
         )
-        result = await gazette_search_publications(SearchInput(rubric="OB-BS"))
+        result = await expect_tool_error(gazette_search_publications(SearchInput(rubric="OB-BS")))
 
     assert "nicht erreichbar" in result
     assert "KEIN leeres Ergebnis" in result
@@ -490,7 +491,7 @@ async def test_timeout_is_reported_as_a_timeout():
         respx.get(f"{GAZETTE_BASE}/publications").mock(
             side_effect=httpx.TimeoutException("timed out")
         )
-        result = await gazette_search_publications(SearchInput(rubric="OB-BS"))
+        result = await expect_tool_error(gazette_search_publications(SearchInput(rubric="OB-BS")))
     assert "Timeout" in result
 
 
@@ -520,7 +521,7 @@ async def test_missing_publication_states_401_is_explained_as_a_param_problem():
         respx.get(f"{GAZETTE_BASE}/publications").mock(
             return_value=httpx.Response(401, json={"error": "AccessDenied"})
         )
-        result = await gazette_search_publications(SearchInput(rubric="OB-BS"))
+        result = await expect_tool_error(gazette_search_publications(SearchInput(rubric="OB-BS")))
     assert "publicationStates" in result
     assert "unauthentifiziert" in result
 
@@ -533,7 +534,7 @@ async def test_silently_ignored_filter_is_detected_by_the_plausibility_guard():
         respx.get(f"{GAZETTE_BASE}/publications").mock(
             return_value=httpx.Response(200, json=MOCK_SEARCH_CORPUS)
         )
-        result = await gazette_search_publications(SearchInput(rubric="OB-BS"))
+        result = await expect_tool_error(gazette_search_publications(SearchInput(rubric="OB-BS")))
     assert "ignoriert" in result
     assert "nicht vertrauenswürdig" in result
 

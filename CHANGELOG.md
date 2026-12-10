@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Verweigerungen und Quellenausfälle kommen als `isError: true`** (`OBS-001`).
+  Bisher antworteten alle Werkzeuge bei gesperrter Rubrik, nicht erreichbarer
+  Quelle, Timeout oder nicht parsebarem XML mit einem gewöhnlichen Ergebnis;
+  nur die Fusszeile `_provenance: degraded` bzw. `refused` sagte, dass keine
+  Daten kamen. Ein Client, der nur das Flag liest — eine Shell-Pipeline über
+  mcpfs, eine Wiederholungsschleife —, hielt den Ausfall für eine Antwort. Die
+  Pfade werfen jetzt `ToolError` mit unverändertem Text: Attribution, Satz und
+  Fusszeile bleiben, das Flag kommt dazu. Leere Trefferlisten bleiben
+  Ergebnisse (`isError: false`). `test_error_paths.py` hält beide Hälften fest.
+
 ### Fixed
 
 - **`publish.yml` setzt die Version in jedem Package-Eintrag von `server.json`**

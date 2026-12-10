@@ -11,6 +11,8 @@ Being listed is not the same as being queryable; only green is.
 
 from __future__ import annotations
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from .._app import mcp
 from .._envelope import _handle_error, _json_out, _md
 from .._log import logged_tool
@@ -59,7 +61,7 @@ async def gazette_list_rubrics(params: RubricsInput) -> str:
     try:
         rubrics_data, from_cache = await _fetch_rubrics()
     except Exception as e:
-        return _handle_error(e)
+        raise ToolError(_handle_error(e)) from e
 
     provenance = "cached" if from_cache else "live_api"
     lang = params.language
