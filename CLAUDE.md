@@ -302,7 +302,7 @@ spätere Anhebung hier stillschweigend überstimmen.
 Vor dem Lauf `ruff --version` prüfen: ein älteres ruff früher im `PATH`
 schlägt den Pin, ohne dass der Install etwas meldet.
 
-**Gates, wörtlich aus `ci.yml`** — Python 3.11/3.12/3.13/3.14:
+**Gates, wörtlich aus `ci.yml`** — Python 3.11/3.12/3.13/3.14/3.15:
 
 ```bash
 pip install -e ".[dev]"
@@ -315,7 +315,7 @@ PYTHONPATH=src pytest tests/test_allowlist.py -m "not live" -v   # eigener Job
 ```
 
 Der Job `allowlist` läuft auf **3.12**, ohne Matrix — die letzte Zeile oben
-gehört ihm. Der Rest fährt 3.11/3.12/3.13/3.14; ein `fail-fast: false` steht nicht
+gehört ihm. Der Rest fährt 3.11/3.12/3.13/3.14/3.15; ein `fail-fast: false` steht nicht
 da.
 
 **Ein vierter Gate hängt an jedem PR, ausserhalb von `ci.yml`:**
