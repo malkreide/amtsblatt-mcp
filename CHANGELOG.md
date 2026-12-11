@@ -6,8 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-11
+
+Minor statt Patch, weil Clients bei Verweigerungen und Quellenausfällen jetzt
+`isError: true` sehen statt eines gewöhnlichen Ergebnisses — ein
+Standardverhalten, das Aufrufer bemerken. Die sechs Werkzeugdefinitionen
+bleiben unverändert (`tool-hashes.json`: gleicher `surface_sha256`), kein
+Client muss neu freigeben.
+
 ### Changed
 
+- **Das Docker-Image läuft auf `python:3.15-slim`** (#100). Python 3.15 ist
+  dafür in die CI-Matrix und die Classifiers aufgenommen;
+  `test_das_image_laeuft_auf_einer_getesteten_version` hatte den Bump ohne
+  getestete Version zu Recht abgelehnt.
 - **Verweigerungen und Quellenausfälle kommen als `isError: true`** (`OBS-001`).
   Bisher antworteten alle Werkzeuge bei gesperrter Rubrik, nicht erreichbarer
   Quelle, Timeout oder nicht parsebarem XML mit einem gewöhnlichen Ergebnis;
@@ -16,7 +28,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   mcpfs, eine Wiederholungsschleife —, hielt den Ausfall für eine Antwort. Die
   Pfade werfen jetzt `ToolError` mit unverändertem Text: Attribution, Satz und
   Fusszeile bleiben, das Flag kommt dazu. Leere Trefferlisten bleiben
-  Ergebnisse (`isError: false`). `test_error_paths.py` hält beide Hälften fest.
+  Ergebnisse (`isError: false`). `test_error_paths.py` hält beide Hälften fest (#105).
 
 ### Fixed
 
