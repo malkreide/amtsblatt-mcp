@@ -25,12 +25,17 @@ rather than discovered in production:
 - Protocol errors carry **code 0**, not the `-32601` / `-326xx` range the check
   asks for, even though `mcp.types` defines those constants. That is above the
   tool layer; nothing in this repo can change it.
-- Refusals and upstream failures come back as ordinary results, not as
-  `isError`. That one is this server's own decision and is defended below.
+Refusals and upstream failures are execution errors: they raise `ToolError`
+and come back with `isError: true`. Until 0.23.0 they were ordinary results,
+and a client that reads only the flag — a shell pipeline over mcpfs, a retry
+loop — took an outage for an answer. The envelope did not go away with that
+change: the error text is the same `_note` output, attribution and
+`_provenance:` footer included, so `refused` and `degraded` stay one field
+apart. The tests below pin both halves.
 
 Every tool here returns `str` (the accepted SDK-002 deviation), so there is no
 typed field to inspect — which is exactly why the `_provenance:` footer has to
-carry the outcome instead.
+carry the outcome, on the error path as on the success path.
 """
 
 from __future__ import annotations
@@ -105,21 +110,17 @@ async def test_execution_error_carries_no_stack_trace() -> None:
     assert "/home/" not in text and "site-packages" not in text
 
 
-# --- refusals and degradation: results, not errors, on purpose -------------
+# --- refusals and degradation: errors that keep their envelope -------------
 
 
-async def test_upstream_failure_is_not_an_execution_error() -> None:
-    """A documented deviation from OBS-001, kept on purpose.
+async def test_upstream_failure_is_an_execution_error_with_its_envelope() -> None:
+    """OBS-001: an upstream outage carries `isError: true`.
 
-    The check says application errors should carry `isError: true`. An upstream
-    outage returns a normal result marked `provenance: degraded` instead,
-    because the envelope carries strictly more than an error string would: the
-    attribution, the outcome, and a sentence saying in as many words that this
-    is not an empty result.
-
-    Raising instead would collapse that into one line of text and lose the
-    distinction the model actually needs — "nothing matched" versus "I could
-    not ask". This test is what stops it being lost.
+    This test used to pin the opposite, on the argument that raising would
+    collapse the envelope into one line of text. It does not: `ToolError`
+    carries the whole `_note` output, so the flag and the envelope travel
+    together. A client that reads only the flag now stops; a model that reads
+    the text still learns that this is not an empty result.
     """
     async with Client(mcp) as client, respx.mock:
         respx.get(f"{GAZETTE_BASE}/rubrics").mock(side_effect=httpx.ConnectError("down"))
@@ -128,7 +129,7 @@ async def test_upstream_failure_is_not_an_execution_error() -> None:
             "gazette_search_publications", {"params": {"keyword": "bau"}}
         )
 
-    assert result.is_error is False, "degraded is a result, not an error"
+    assert result.is_error is True, "an outage must not come back as a result"
     assert provenance(result) == "degraded"
     assert "KEIN leeres Ergebnis" in result.content[0].text
 
@@ -136,9 +137,10 @@ async def test_upstream_failure_is_not_an_execution_error() -> None:
 async def test_degraded_is_distinguishable_from_an_empty_result() -> None:
     """The failure this whole envelope exists to prevent.
 
-    An empty result and an unreachable source must never look alike. Both are
-    `isError: false` with zero publications in them; only the footer separates
-    them, which is why the footer is asserted rather than the prose.
+    An empty result and an unreachable source must never look alike. The
+    first is `isError: false` with zero publications, the second
+    `isError: true`; the footer separates them as well, which is why both the
+    flag and the footer are asserted rather than the prose.
     """
     async with Client(mcp) as client:
         with respx.mock:
@@ -158,6 +160,10 @@ async def test_degraded_is_distinguishable_from_an_empty_result() -> None:
                 "gazette_search_publications", {"params": {"keyword": "zzzznotfound"}}
             )
 
+    # The flag separates them now, and the footer still does: zero matches is
+    # an answer, an unreachable source is not.
+    assert empty.is_error is False
+    assert degraded.is_error is True
     assert provenance(empty) == "live_api"
     assert provenance(degraded) == "degraded"
     assert "Gefunden: **0**" in empty.content[0].text
@@ -178,7 +184,7 @@ async def test_policy_refusal_is_marked_refused_not_degraded() -> None:
         result = await client.call_tool(
             "gazette_search_publications", {"params": {"rubric": "SB", "canton": "ZH"}}
         )
-    assert result.is_error is False
+    assert result.is_error is True, "no data came back, so this is not a result"
     assert provenance(result) == "refused"
     assert "bewusst nicht erschlossen" in result.content[0].text
 

@@ -48,6 +48,8 @@ from tests.fixture_data import (
     schluesselverzeichnis,
 )
 
+from ._tool_error import expect_tool_error
+
 ZEITRAUM = {"date_start": "2026-08-01", "date_end": "2026-08-14"}
 
 # Werkzeug → (Modul, Eingabeklasse, Eingabe). Bewusst noch einmal
@@ -349,7 +351,7 @@ async def test_eine_leere_trefferliste_bleibt_eine_leere_trefferliste():
 async def test_ein_abbruch_bleibt_ein_fehler():
     """Und die andere Haelfte: ein Ausfall darf nicht als leeres Ergebnis erscheinen."""
     respx.get(f"{GAZETTE_BASE}/publications").mock(side_effect=httpx.ConnectError("weg"))
-    ergebnis = await _fahre("search_hr")
+    ergebnis = await expect_tool_error(_fahre("search_hr"))
     # Der Server sagt es selbst, und zwar woertlich — das ist die Zusicherung
     # wert: ein Modell, das «keine Treffer» liest, wo die Quelle gar nicht
     # geantwortet hat, gibt die Nicht-Antwort als Befund weiter.

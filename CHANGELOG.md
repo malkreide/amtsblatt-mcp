@@ -6,6 +6,60 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Verweigerungen und Quellenausfälle kommen als `isError: true`** (`OBS-001`).
+  Bisher antworteten alle Werkzeuge bei gesperrter Rubrik, nicht erreichbarer
+  Quelle, Timeout oder nicht parsebarem XML mit einem gewöhnlichen Ergebnis;
+  nur die Fusszeile `_provenance: degraded` bzw. `refused` sagte, dass keine
+  Daten kamen. Ein Client, der nur das Flag liest — eine Shell-Pipeline über
+  mcpfs, eine Wiederholungsschleife —, hielt den Ausfall für eine Antwort. Die
+  Pfade werfen jetzt `ToolError` mit unverändertem Text: Attribution, Satz und
+  Fusszeile bleiben, das Flag kommt dazu. Leere Trefferlisten bleiben
+  Ergebnisse (`isError: false`). `test_error_paths.py` hält beide Hälften fest.
+
+### Fixed
+
+- **`publish.yml` setzt die Version in jedem Package-Eintrag von `server.json`**
+  (`IDENT-003`). Der jq-Ausdruck schrieb nur `.packages[0].version`; ein zweiter
+  Eintrag wäre im publizierten Manifest auf der alten Version stehen geblieben,
+  während `check_version_sync.py` die committete Datei grün meldete. Heute ohne
+  Folgen, weil das Manifest einen Eintrag führt — ein Zustand, keine Eigenschaft.
+- **Der Download von `mcp-publisher` kann nicht mehr still scheitern**
+  (`OPS-005`): `set -o pipefail` und `curl --fail`. Bisher bestimmte `tar` den
+  Exit-Code, und ein HTTP-Fehler kam als Fehlerseite mit Exit 0 dort an.
+- **`scripts/check_version_sync.py` ist bei jeder Portfolio-Breite
+  formatgerecht** (`OPS-005`). Der Docstring sicherte `line-length 88` zu, vier
+  Zeilen brachen dort um; die CI prüfte nur die eigene Breite 100. Dazu stimmt
+  die Beschreibung der Überschreibung jetzt: Hier kommt die Version aus
+  `pyproject.toml`, nicht aus dem Tag-Namen.
+- **`scripts/check_version_sync.py` endet unter cp1252 wie unter UTF-8**
+  (`OPS-005`). Die Erfolgsmeldung trug den Pfeil U+2192; unter Windows mit
+  umgeleiteter Ausgabe (Pipe, Agent, Hook) schreibt Python stdout in cp1252,
+  und das Gate brach mit `UnicodeEncodeError` und Exit 1 ab, obwohl die
+  Prüfung bestanden hatte. Die ausgegebenen Bezeichnungen tragen jetzt `->`.
+- **Der Rat von `scripts/check_ruff_pin.py` nennt die Zielumgebung**
+  (`OPS-006`). Bei einer Abweichung oder ohne erreichbares ruff riet das Gate
+  zu `pip install -e ".[dev]"`; ohne aktive Umgebung landete das im
+  System-Python und verstellte dort das ruff anderer Repos. Der Rat lautet
+  jetzt `uv pip install --python .venv -e ".[dev]"`.
+
+### Added
+
+- `tests/test_guard_scripts.py`: Tests für die beiden kopierten Guard-Skripte
+  `check_version_sync.py` und `check_ruff_pin.py`, die bisher keine hatten —
+  inklusive Formatprüfung bei 88, 100, 110 und 120.
+- `tests/test_publish_workflow.py`: hält den jq-Ausdruck und den
+  Publisher-Download in `publish.yml` fest. Der Test, der jq tatsächlich
+  ausführt, läuft auf `ubuntu-latest` (jq vorinstalliert) und wird ohne jq
+  übersprungen.
+- `tests/test_gates_cp1252.py` (`OPS-005`, Modus 5): fährt jedes Gate unter
+  `PYTHONIOENCODING=cp1252` und verlangt keinen Traceback und denselben
+  Exit-Code wie unter UTF-8. Ein zweiter Test hält fest, dass jedes Skript, das
+  Hook oder Workflows erwähnen, entweder gefahren wird oder mit Grund
+  ausgenommen ist (`classify_live_run.py`: braucht Argumente, schreibt nach
+  `$GITHUB_OUTPUT`).
+
 ## [0.23.0] — 2026-09-27
 
 Der Server spricht MCP-Spec **`2026-07-28` nativ** und läuft auf HTTP
