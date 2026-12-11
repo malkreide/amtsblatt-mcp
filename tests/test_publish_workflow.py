@@ -81,3 +81,17 @@ def test_publisher_download_kann_nicht_still_scheitern() -> None:
     assert curl and "f" in curl.group(1), (
         "curl ohne --fail liefert bei HTTP 404 die Fehlerseite mit Exit 0 an tar weiter"
     )
+
+
+def test_publisher_ist_gepinnt_nicht_latest() -> None:
+    """`releases/latest` haengt den Publish an den Zustand eines fremden Release.
+
+    Am 11.12.2026 erschien mcp-publisher v1.8.25 ohne Binaries; `latest` lieferte
+    404, und der Registry-Schritt fiel, obwohl PyPI schon veroeffentlicht hatte.
+    """
+    step = _step("Install mcp-publisher")
+    code = "\n".join(z for z in step.splitlines() if not z.lstrip().startswith("#"))
+    assert "releases/latest" not in code, "mcp-publisher nicht ueber `latest` laden"
+    assert re.search(r"MCP_PUBLISHER_VERSION:\s*v\d+\.\d+\.\d+", step), (
+        "mcp-publisher-Version fehlt oder ist nicht exakt gepinnt"
+    )

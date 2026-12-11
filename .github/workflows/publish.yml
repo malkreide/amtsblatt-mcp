@@ -3,6 +3,11 @@ name: Publish to PyPI
 on:
   release:
     types: [published]
+  # Manueller Nachlauf fuer dieselbe Version, z.B. wenn nur der Registry-Schritt
+  # scheiterte: Ein Re-Run faehrt die Workflow-Datei des alten Commits, eine
+  # Korrektur hier wuerde er nie sehen. PyPI ueberspringt die vorhandene Version
+  # (`skip-existing`), die Registry wertet ein Duplikat als Erfolg.
+  workflow_dispatch:
 
 jobs:
   build:
@@ -98,11 +103,16 @@ jobs:
           echo "server.json set to version $VERSION"
 
       - name: Install mcp-publisher
+        # Fest gepinnt statt `releases/latest`: Am 11.12.2026 erschien v1.8.25
+        # ohne Binaries, `latest` lieferte 404, und der Registry-Eintrag von
+        # 0.24.0 scheiterte, obwohl PyPI schon durch war. Anheben von Hand.
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.24
         run: |
           # pipefail + --fail: Ohne beides bestimmt `tar` den Exit-Code, und ein
           # HTTP-Fehler kaeme als Fehlerseite mit Exit 0 bei tar an.
           set -o pipefail
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
 
       - name: Authenticate to MCP Registry (GitHub OIDC)
         run: ./mcp-publisher login github-oidc

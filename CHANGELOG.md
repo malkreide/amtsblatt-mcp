@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`publish.yml` lädt `mcp-publisher` in einer festen Version** (`OPS-005`).
+  `releases/latest` hängte den Registry-Eintrag am Zustand eines fremden
+  Release: Am 11.12.2026 erschien v1.8.25 ohne Binaries, der Download lieferte
+  404, und 0.24.0 kam auf PyPI, aber nicht in die MCP Registry. Gepinnt ist
+  v1.8.24; `test_publisher_ist_gepinnt_nicht_latest` hält das fest. Dazu
+  `workflow_dispatch`: Ein Re-Run fährt die Workflow-Datei des alten Commits
+  und hätte die Korrektur nie gesehen.
+
 ## [0.24.0] — 2026-12-11
 
 Minor statt Patch, weil Clients bei Verweigerungen und Quellenausfällen jetzt
