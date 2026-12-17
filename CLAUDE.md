@@ -330,6 +330,13 @@ Start-Verweigerung ohne `MCP_API_KEY`, UID löst auf `mcp` auf.
 nur bei `schedule`/`workflow_dispatch`). DRIFT-005 ist damit erfüllt; PR-Läufe
 schliessen Live-Tests über `-m "not live"` aus, ohne sie fallen zu lassen.
 
+Die Kehrseite: Ein PR, der das Verhalten eines Werkzeugs ändert, kann
+`tests/test_live.py` brechen, ohne dass ein Check es zeigt. Am 10.12.2026 stellte
+der Wechsel auf `ToolError` (0.24.0) alle Unit-Tests um, den Live-Test der
+gesperrten Rubrik nicht; sieben Nachtläufe blieben rot, bis es auffiel. Wer
+Rückgabeform, Fehlerpfad oder Text eines Werkzeugs ändert, fährt deshalb vor
+dem PR einmal `PYTHONPATH=src pytest tests/ -m live` mit.
+
 ### Wo dieselbe Angabe mehrfach steht
 
 Diese Stellen müssen zusammen geändert werden — sie sind schon einmal

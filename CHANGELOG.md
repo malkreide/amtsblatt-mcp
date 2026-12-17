@@ -15,6 +15,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   v1.8.24; `test_publisher_ist_gepinnt_nicht_latest` hält das fest. Dazu
   `workflow_dispatch`: Ein Re-Run fährt die Workflow-Datei des alten Commits
   und hätte die Korrektur nie gesehen.
+- **Die nächtliche Live-Suite ist wieder grün** (#106).
+  `test_live_blocked_rubric_still_refuses` erwartete die Verweigerung noch als
+  gewöhnliches Ergebnis; seit 0.24.0 kommt sie als `ToolError`. Die Unit-Tests
+  waren im selben Commit umgestellt worden, dieser nicht, weil PR-Läufe `live`
+  abwählen. Von 10. bis 16.12.2026 war jeder Nachtlauf rot, immer an genau
+  diesem Test, während die Sperre selbst hielt. Der Test prüft jetzt Flag und
+  Text: die Gegenprobe ohne beide Sperren lässt ihn fallen, ebenso eine
+  Verweigerung als gewöhnliches Ergebnis.
 
 ## [0.24.0] — 2026-12-11
 
