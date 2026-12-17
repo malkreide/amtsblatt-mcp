@@ -35,6 +35,8 @@ from amtsblatt_mcp.server import (
     gazette_source_status,
 )
 
+from ._tool_error import expect_tool_error
+
 pytestmark = [pytest.mark.live, pytest.mark.asyncio]
 
 
@@ -95,10 +97,25 @@ async def test_live_get_publication_round_trip() -> None:
 
 
 async def test_live_blocked_rubric_still_refuses() -> None:
-    """The data-protection invariant, against the real upstream."""
+    """The data-protection invariant, against the real upstream.
+
+    Since 0.24.0 a refusal arrives as `isError: true`, i.e. a raised
+    `ToolError`, not as a result whose text mentions the allow-list. The unit
+    tests were moved over in the same commit; this one was not, because PR runs
+    deselect `live` — so the nightly job was the first to execute it, and stayed
+    red from 10.12.2026 on while the invariant itself held.
+
+    The flag is asserted *and* the text: a refusal that came back as a plain
+    result would pass a text check, and an outage raised as `ToolError` would
+    pass a flag check. Only `refused` with the allow-list sentence is the
+    invariant.
+    """
     _reset()
-    result = await gazette_search_publications(SearchInput(rubric="KK", keyword="Muster"))
-    assert "fail-closed" in result
+    message = await expect_tool_error(
+        gazette_search_publications(SearchInput(rubric="KK", keyword="Muster"))
+    )
+    assert "fail-closed" in message
+    assert "_provenance: refused_" in message
 
 
 async def test_live_taxonomy_matches_the_coverage_snapshot() -> None:
