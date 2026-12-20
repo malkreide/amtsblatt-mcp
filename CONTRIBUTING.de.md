@@ -23,6 +23,27 @@ Ergebnis. Für alles, was die Rubrik-Allow-List betrifft, zuerst
 7. [Conventional Commits](https://www.conventionalcommits.org/) verwenden (`feat:`,
    `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
 
+## Abhängigkeiten
+
+Es gibt kein Lockfile. Verbindlich sind die Versionsspannen in
+`pyproject.toml`, und jeder Installationsweg löst sie frisch auf: die CI
+(`pip install -e ".[dev]"`), das Docker-Image (`pip install .`) und alle
+Nutzenden (`pip install` oder `uvx`, aus dem Wheel auf PyPI, das kein Lock
+mitführt). Die CI testet damit die neuesten Versionen, die die Spannen
+zulassen — dieselben, die Nutzende am selben Tag bekommen. So fiel der Bruch
+durch `mcp` 2.4.0 am 19.12.2026 auf, einen Tag nach dessen Erscheinen.
+
+- Abhängigkeiten in `pyproject.toml` ändern und nirgends sonst. Obergrenzen wie
+  `mcp[cli]<3` sind gewollt: Eine neue Hauptversion wird bewusst übernommen,
+  indem man die Grenze anhebt, nicht durch einen Resolver.
+- Exakt pinnen nur dort, wo ein lokaler Lauf die CI auf die Version genau
+  nachstellen muss — heute ist das `ruff` im `dev`-Extra.
+- Kein `uv.lock` einchecken. `uv run` und `uv sync` legen lokal eines an,
+  deshalb steht es in `.gitignore`. Ein Lockfile, das kein Installationsweg
+  liest, veraltet unbemerkt: Das letzte nannte nach dem Release 0.24.0 noch
+  0.23.0, und der ruff-Bump von Dependabot vom 01.12.2026 (Ökosystem `pip`)
+  hatte nur `pyproject.toml` geändert.
+
 ## Änderungen an der Rubrik-Allow-List
 
 **Das ist die eine Änderung, die mehr braucht als eine bestandene Testsuite.**

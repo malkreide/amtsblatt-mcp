@@ -12,3 +12,8 @@ venv/
 .env
 .env.*
 !.env.example
+
+# Kein Lockfile: Es gelten die Spannen in pyproject.toml (siehe CONTRIBUTING.md,
+# «Dependencies»). `uv run` und `uv sync` legen lokal eines an; eingecheckt
+# veraltet es still, weil kein Installationsweg es liest.
+uv.lock
