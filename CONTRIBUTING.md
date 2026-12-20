@@ -68,14 +68,34 @@ implicit default.
 
 ## Testing conventions
 
-- `respx` mocks httpx; fixtures live in `tests/fixtures.py` as Python literals.
+- `respx` mocks httpx. Fixtures come in two kinds, and they prove different
+  things:
+  - **Recorded responses** in `tests/fixtures/`, loaded via
+    `tests/fixture_data.py`. Use them wherever a test depends on what a real
+    success response looks like. Re-record with
+    `PYTHONPATH=src python scripts/record_fixtures.py`: the recorder goes
+    through the tools, and so through the green allow-list, and rewrites
+    `tests/fixtures/PROVENANCE.md` with origin, date, selection and SHA-256.
+    Never touch up a recording by hand — a corrected response is an invented
+    one again, and `test_die_pruefsumme_im_nachweis_stimmt` fails.
+  - **Stubs** in `tests/fixtures.py`, written by hand as Python literals, for
+    what cannot be recorded: the blocked rubrics, the error paths and edge
+    shapes of the source. A stub encodes the author's assumption; it proves
+    nothing about the source's real shape.
 - Tools are invoked directly (`await gazette_search_publications(SearchInput(...))`),
   not through an MCP client.
 - Assert on the outgoing query with `route.calls[0].request.url.params`.
 - For anything blocked, assert `route.call_count == 0` — the point is that no
   request was made, not merely that no data came back.
 - Live tests carry `@pytest.mark.live` and are excluded in CI.
-- Fixtures must contain **no real personal data**, consistently anonymised.
+- Fixtures must contain **no real personal data**. Stubs get there by
+  anonymising: invented placeholders, consistently. Recordings are not
+  anonymised; they stay free of personal data through what is recorded — only
+  through the tools, with full texts from a procurement rubric rather than the
+  commercial register. Whoever extends the recording plan checks this again:
+  `test_keine_aufzeichnung_traegt_eine_gesperrte_rubrik` and
+  `test_die_volltexte_stammen_aus_der_beschaffung` must still pass. A
+  recording is a file in the repository, not a passing fetch.
 
 ## Data Sources
 
@@ -103,8 +123,9 @@ comparison that never happened.
 with the source has changed, or the source is down. Both belong seen; only the
 first belongs fixed. Please read the run before disabling the job — that is how
 this check dies, and it is the only one in the repository that can contradict a
-wrong assumption about amtsblattportal.ch. Every other test asserts against a fixture, and
-the fixture was written from the same assumption as the code.
+wrong assumption about amtsblattportal.ch as it is today. Every other test
+asserts against a fixture: a stub, written from the same assumption as the code,
+or a recording, which shows the source as it was on the day it was recorded.
 
 ## License
 

@@ -74,15 +74,35 @@ Standard zu belassen.
 
 ## Test-Konventionen
 
-- `respx` mockt httpx; Fixtures liegen in `tests/fixtures.py` als Python-Literale.
+- `respx` mockt httpx. Fixtures gibt es in zwei Arten, und die belegen
+  Verschiedenes:
+  - **Aufgezeichnete Antworten** in `tests/fixtures/`, geladen über
+    `tests/fixture_data.py`. Sie gehören überall dorthin, wo ein Test davon
+    abhängt, wie eine echte Erfolgsantwort aussieht. Neu aufzeichnen mit
+    `PYTHONPATH=src python scripts/record_fixtures.py`: Der Recorder fährt
+    durch die Werkzeuge und damit durch die Freigabeliste und schreibt
+    `tests/fixtures/PROVENANCE.md` mit Herkunft, Datum, Auswahl und SHA-256
+    neu. Eine Aufzeichnung nie von Hand nachbessern — eine korrigierte Antwort
+    ist wieder eine erfundene, und `test_die_pruefsumme_im_nachweis_stimmt`
+    schlägt fehl.
+  - **Stubs** in `tests/fixtures.py`, von Hand als Python-Literale
+    geschrieben, für das, was sich nicht aufzeichnen lässt: die gesperrten
+    Rubriken, die Fehlerpfade und Sonderformen der Quelle. Ein Stub kodiert die
+    Annahme seines Autors; über die echte Form der Quelle belegt er nichts.
 - Tools werden direkt aufgerufen (`await gazette_search_publications(SearchInput(...))`),
   nicht über einen MCP-Client.
 - Auf die ausgehende Query mit `route.calls[0].request.url.params` prüfen.
 - Für alles Gesperrte `route.call_count == 0` prüfen — der Punkt ist, dass kein
   Request gestellt wurde, nicht bloss, dass keine Daten zurückkamen.
 - Live-Tests tragen `@pytest.mark.live` und sind in der CI ausgeschlossen.
-- Fixtures dürfen **keine echten Personendaten** enthalten, konsistent
-  anonymisiert.
+- Fixtures dürfen **keine echten Personendaten** enthalten. Stubs kommen
+  durch Anonymisieren dahin: erfundene Platzhalter, konsistent. Aufzeichnungen
+  sind nicht anonymisiert; sie bleiben frei von Personendaten durch das, was
+  aufgezeichnet wird — nur durch die Werkzeuge, die Volltexte aus einer
+  Beschaffungsrubrik statt aus dem Handelsregister. Wer den Aufzeichnungsplan
+  erweitert, prüft das erneut: `test_keine_aufzeichnung_traegt_eine_gesperrte_rubrik`
+  und `test_die_volltexte_stammen_aus_der_beschaffung` müssen weiter bestehen.
+  Eine Aufzeichnung ist eine Datei im Repository, kein flüchtiger Abruf.
 
 ## Datenquellen
 
@@ -111,9 +131,10 @@ Zuzumachen hiesse zu behaupten, der Vergleich sei gelaufen.
 Vertrag mit der Quelle hat sich geändert, oder die Quelle ist gerade aus. Beides
 gehört gesehen, nur das Erste gehört gefixt. Bitte den Lauf lesen, bevor der Job
 deaktiviert wird — so stirbt dieser Check, und er ist der einzige im Repo, der
-einer falschen Grundannahme über amtsblattportal.ch widersprechen kann. Jeder andere Test
-prüft gegen eine Fixture, und die Fixture ist aus derselben Annahme geschrieben
-wie der Code.
+einer falschen Grundannahme über amtsblattportal.ch, wie es heute ist,
+widersprechen kann. Jeder andere Test prüft gegen eine Fixture: einen Stub, aus
+derselben Annahme geschrieben wie der Code, oder eine Aufzeichnung, die die
+Quelle so zeigt, wie sie am Tag der Aufnahme war.
 
 ## Lizenz
 
