@@ -336,7 +336,9 @@ class GazetteInvalidCode(ValueError):
 class RubricBlocked(PermissionError):
     """Raised when a requested rubric is not on the green allow-list.
 
-    Carries the full explanatory message; the tool layer returns it verbatim.
+    Carries the full explanatory message. `_handle_error` wraps it in the
+    envelope as `refused`, and the tool raises that as `ToolError`, so the
+    client sees `isError: true` with the message intact.
     """
 
 
