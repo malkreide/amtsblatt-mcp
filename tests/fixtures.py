@@ -1,9 +1,20 @@
-"""Shared test fixtures — shortened real responses, consistently anonymised.
+"""Hand-written stubs in the source's shape — not recorded responses.
 
-All payloads are derived from real API responses (probed 2026-07-20) but
-truncated and stripped of any real personal data. Where a blocked rubric has
-to be represented at all, the names are invented placeholders — the point of
-those fixtures is to prove the content is *never rendered*.
+The literals here are written by hand, shortened and anonymised: the IDs are
+largely synthetic, and wherever a person would appear the name is an invented
+placeholder. Their shapes follow probes of the live API (2026-07-20, plus the
+dates noted at individual blocks), but nothing here is a response as the source
+delivered it.
+
+They cover what the recordings in `tests/fixtures/` do not: the blocked
+rubrics, which the server never fetches (those stubs exist to prove the content
+is *never rendered*), the error paths, which the source does not produce on
+demand, and edge shapes such as a notice republished in another language.
+
+What a stub cannot do is prove what a real success response looks like: it
+encodes the author's assumption, the same one the code was written from. That
+is what the recordings are for — loaded via `tests/fixture_data.py`, with
+origin, date and checksum in `tests/fixtures/PROVENANCE.md`.
 """
 
 from __future__ import annotations
