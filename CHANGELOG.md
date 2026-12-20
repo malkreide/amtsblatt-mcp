@@ -31,6 +31,14 @@ Werkzeuge sind unverändert, die Hashes nicht (siehe *Tool Definition Changes*).
 
 ### Fixed
 
+- **Die READMEs beschreiben die Fixtures, wie sie sind.** Dort hiess es,
+  `tests/fixtures.py` seien «gekürzte echte Antworten, konsistent
+  anonymisiert». Es sind von Hand geschriebene Stubs mit Platzhaltern, und sie
+  können die Form einer echten Erfolgsantwort nicht belegen. Die echten
+  Aufzeichnungen in `tests/fixtures/` mit ihrem Nachweis `PROVENANCE.md`
+  fehlten ganz. Beide Arten stehen jetzt mit dem, was sie belegen und was
+  nicht. Zahl und Aufnahmedatum der Aufzeichnungen nennt nur der Nachweis,
+  damit die READMEs beim nächsten Aufzeichnen nicht still veralten.
 - **README, README.de, CONTRIBUTING und CONTRIBUTING.de nennen wieder alle
   Gates der CI.** `python scripts/check_ruff_pin.py` und der Lauf des Jobs
   `allowlist` fehlten in allen vier; wer der Doku folgte, war lokal grün und

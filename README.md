@@ -494,8 +494,29 @@ The suite covers the mandatory portfolio set: green-rubric search with source
 URL, **blocked rubric → explanation with zero HTTP calls**, canton filtering,
 Europe/Zurich deadline arithmetic against a fixed "today", pagination across a
 page boundary, language deduplication, boolean normalisation, and API-unreachable
-handling. Fixtures are shortened real responses, consistently anonymised — no
-real personal data.
+handling.
+
+The tests use two kinds of fixtures, and they prove different things:
+
+- **Recorded responses** in [`tests/fixtures/`](tests/fixtures/) — one real
+  answer from amtsblattportal.ch per query form, recorded through the tools
+  themselves and therefore through the green allow-list. Only the number of
+  list entries is cut, never a field; the taxonomy is kept whole, because the
+  server classifies every rubric in it. Origin, recording date, selection rule
+  and SHA-256 for each file are in
+  [`tests/fixtures/PROVENANCE.md`](tests/fixtures/PROVENANCE.md). They hold no
+  personal data, and not because anything was anonymised: hit lists name
+  companies and authorities, and the full texts come from a procurement rubric
+  rather than the commercial register. Two tests check that result instead of
+  trusting the procedure. Re-record with
+  `PYTHONPATH=src python scripts/record_fixtures.py`.
+- **Stubs** in `tests/fixtures.py` — Python literals written by hand in the
+  source's shape, shortened and anonymised; where a person would appear, the
+  name is a placeholder. They cover what the recordings do not: the blocked
+  rubrics, which the server never fetches, the error paths, which the source
+  does not produce on demand, and edge shapes such as a notice republished in
+  another language. They cannot prove what a real success response looks
+  like — that is what the recordings are for.
 
 ## Project Structure
 
@@ -511,7 +532,8 @@ amtsblatt-mcp/
 │   ├── test_allowlist.py    # Data-protection invariants (own CI job)
 │   ├── test_search.py       # Search, procurement, pagination, dedup, errors
 │   ├── test_publication.py  # XML parsing, deadlines, egress allow-list
-│   └── fixtures.py          # Anonymised real responses
+│   ├── fixtures/            # Recorded real responses + PROVENANCE.md
+│   └── fixtures.py          # Hand-written stubs: blocked rubrics, error paths
 ├── docs/
 │   ├── rubric-classification.md   # Why each of the 152 rubrics is open/closed
 │   ├── procurement-coverage.md    # Measured OB-* volume; why `active` is measured
