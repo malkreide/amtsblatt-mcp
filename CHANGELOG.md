@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.24.1] — 2026-12-20
+
+Patch, weil der Server selbst nichts anders macht. Was Clients sehen, kommt
+aus dem SDK: `mcp` 2.4.0 lässt automatisch erzeugte `title`-Felder aus den
+Schemas weg und beantwortet einen unbekannten Prompt mit `-32602` statt
+`-32603`. Beides lieferten frische Installationen von 0.24.0 schon seit dem
+18.12.2026 aus, denn 0.24.0 verlangt auf PyPI nur `mcp[cli]>=2.0.0,<3`. Das
+Release bringt den veröffentlichten Fingerabdruck wieder in Einklang mit dem,
+was ausgeliefert wird: Namen, Beschreibungen und Annotationen der sechs
+Werkzeuge sind unverändert, die Hashes nicht (siehe *Tool Definition Changes*).
+
 ### Changed
 
 - **`mcp[cli]>=2.4.0,<3` statt `>=2.0.0,<3`.** `mcp` 2.4.0 erschien am
