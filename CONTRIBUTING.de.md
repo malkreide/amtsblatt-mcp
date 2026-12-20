@@ -125,7 +125,13 @@ Standard zu belassen.
     Rubriken, die Fehlerpfade und Sonderformen der Quelle. Ein Stub kodiert die
     Annahme seines Autors; über die echte Form der Quelle belegt er nichts.
 - Tools werden direkt aufgerufen (`await gazette_search_publications(SearchInput(...))`),
-  nicht über einen MCP-Client.
+  nicht über einen MCP-Client. Eine Verweigerung oder ein Ausfall zeigt sich
+  dann als geworfener `ToolError`: mit `expect_tool_error` aus
+  `tests/_tool_error.py` prüfen, das die Meldung für Prüfungen auf Text und
+  Fusszeile zurückgibt. `isError` selbst entsteht erst in der
+  Protokollantwort; Tests dazu — oder zu anderem, was erst das Protokoll
+  hinzufügt, etwa Cache-Hinweise — fahren einen echten Client
+  (`tests/test_error_paths.py`, `tests/test_cache_hints.py`).
 - Auf die ausgehende Query mit `route.calls[0].request.url.params` prüfen.
 - Für alles Gesperrte `route.call_count == 0` prüfen — der Punkt ist, dass kein
   Request gestellt wurde, nicht bloss, dass keine Daten zurückkamen.

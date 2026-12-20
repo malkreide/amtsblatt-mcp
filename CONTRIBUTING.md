@@ -117,7 +117,12 @@ implicit default.
     shapes of the source. A stub encodes the author's assumption; it proves
     nothing about the source's real shape.
 - Tools are invoked directly (`await gazette_search_publications(SearchInput(...))`),
-  not through an MCP client.
+  not through an MCP client. A refusal or outage then surfaces as the raised
+  `ToolError`: assert it with `expect_tool_error` from `tests/_tool_error.py`,
+  which returns the message for checks on text and footer. `isError` itself
+  only appears in the protocol response, so tests about it — or about anything
+  else the protocol adds, such as cache hints — drive a real client
+  (`tests/test_error_paths.py`, `tests/test_cache_hints.py`).
 - Assert on the outgoing query with `route.calls[0].request.url.params`.
 - For anything blocked, assert `route.call_count == 0` — the point is that no
   request was made, not merely that no data came back.
