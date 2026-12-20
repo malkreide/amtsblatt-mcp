@@ -1,6 +1,6 @@
 {
   "snapshot_version": 3,
-  "package_version": "0.24.0",
+  "package_version": "0.24.1",
   "hashed_fields": [
     "name",
     "description",
@@ -8,13 +8,13 @@
     "output_schema",
     "annotations"
   ],
-  "surface_sha256": "a436b43dc4fef3297958c93b52a42b8dbae0a99620c8b57c0aac2a6292bfa232",
+  "surface_sha256": "f447e84deeb3c02e56dae0c48c9f3e81b4dcc3409c9a462ea7a3f9a6a7383079",
   "tools": {
-    "gazette_get_publication": "2395f352d12ec399bd5c0c50625b17a02711d256585aedc0d5c675e17e25c210",
-    "gazette_list_rubrics": "961df666df18eb78f452beaeb12dbe58cb0979bcbb54e195347661f872f68571",
-    "gazette_search_detailed": "c4bef1676fefb0bac2e486db871eb1129cf61046aeab673488bba44ad4cfa892",
-    "gazette_search_procurement": "78c7e050b4d988ab72afe66060b6518029d119c6e6188bc90ec04184f23edf4a",
-    "gazette_search_publications": "25ea349de807a27978e726b866fa463dad24948e325fed7bc113f063c9460441",
-    "gazette_source_status": "48336ccc62a867aac952a98411ed7abefb61861d6012ab0987d086cc091486d9"
+    "gazette_get_publication": "9ef4187d275c8051931a66db4b6efdbcf7a5f3919376f49aa5e10ed2c22f06b1",
+    "gazette_list_rubrics": "e4d0cff7efc2a3f4488dfe51a0e641066c0414a4c0188ee2a722dbe61f171151",
+    "gazette_search_detailed": "259fe9eafda4209626490f0648ede6013a9d6b5ec2a9b426d9fb3a3871ad722d",
+    "gazette_search_procurement": "bd529adfadba9f872c0c1ee58c72b385874e7daaa8f3c6ce1718298d7d5a2896",
+    "gazette_search_publications": "116ea6eaa1def670d6f55a1038fc6e310e8ddd2ceeca94300ed4a526b262da1c",
+    "gazette_source_status": "db3a517e773f133a7fc822a1bdd6b83b72d2fec6e84f9811de2b6fff3ee6faa3"
   }
 }

@@ -337,6 +337,36 @@ gesperrten Rubrik nicht; sieben Nachtläufe blieben rot, bis es auffiel. Wer
 Rückgabeform, Fehlerpfad oder Text eines Werkzeugs ändert, fährt deshalb vor
 dem PR einmal `PYTHONPATH=src pytest tests/ -m live` mit.
 
+**Der Cron nennt den frühesten Start, keinen Termin.** Gemessen über alle 144
+geplanten Läufe vom 29.7. bis 20.12.2026, Cron durchgehend `17 3 * * *`: Kein
+Lauf startete pünktlich, der früheste 36 Minuten danach. Median 5,9 h, 90 %
+innerhalb von gut 10 h, Maximum 22,9 h. Die Verspätung wuchs über die Monate
+(Median August 1,6 h, Dezember 11,1 h) und schwankt von Tag zu Tag. Eine feste
+Uhrzeit, zu der das Ergebnis vorliegt, gibt die Messung nicht her. Die Minute 17
+befolgt bereits GitHubs Rat gegen die volle Stunde; am Cron ist nichts mehr zu
+holen. Daraus folgt:
+
+- **Wer nach einem Merge den Live-Stand wissen will, löst `workflow_dispatch`
+  aus**, statt auf den Nachtlauf zu warten. Ein Bruch zeigt sich sonst erst
+  irgendwann am Tag.
+- **Ein grüner Lauf per `workflow_dispatch` auf einem Branch schliesst das
+  offene `upstream`-Issue schon vor dem Merge**, denn er fährt dieselbe
+  Issue-Logik. #106 schloss so am 17.12.2026, sechs Sekunden vor dem Merge von
+  #109. Bleibt der PR liegen, ist der nächste geplante Lauf auf `main` wieder
+  rot und öffnet ein neues Issue — geplante Läufe fahren nur den
+  Standard-Branch.
+- **Ein Tag kann ausfallen.** Auf 145 Kalendertage kamen 144 Läufe. Welcher
+  fehlt, lässt sich nicht zuordnen: Weil die Verspätung von Tag zu Tag springt,
+  liegen auch ohne Ausfall bis zu 34 Stunden zwischen zwei Läufen (26./27.8.).
+  Ein langer Abstand ist also kein Beleg für einen gestrichenen Lauf. GitHub
+  schreibt dazu: «If the load is sufficiently high enough, some queued jobs may
+  be dropped.»
+- **In öffentlichen Repos schaltet GitHub geplante Workflows nach 60 Tagen ohne
+  Aktivität ab**, und dieses Repo ist öffentlich. Dann läuft auch die
+  Einordnung nicht, kein Issue geht auf, und das Schweigen sieht aus wie Grün.
+  Was als Aktivität zählt, sagt die Doku nicht. Wieder einschalten:
+  `gh workflow enable ci.yml` oder im Actions-Tab *Enable workflow*.
+
 ### Wo dieselbe Angabe mehrfach steht
 
 Diese Stellen müssen zusammen geändert werden — sie sind schon einmal
@@ -351,6 +381,10 @@ auseinandergelaufen:
 - **Gate-Befehle:** `README.md`, `README.de.md`, `CONTRIBUTING.md`,
   `CONTRIBUTING.de.md` — alle vier nennen dieselben Befehle wie `ci.yml`.
   Nennt die Doku weniger als die CI prüft, ist man lokal grün und in der CI rot.
+  `tests/test_gate_docs.py` hält die vier und die Gate-Liste oben gegen die
+  `run:`-Zeilen der Jobs `test` und `allowlist`; jeder weitere Job in `ci.yml`
+  muss dort begründet eingeordnet werden. Eine Testzahl nennt keiner der
+  Abschnitte: die READMEs sagten 75, als es 471 waren.
 - **Version:** `pyproject.toml` ↔ `server.json` / README / `src` — dafür gibt es
   ein Gate (`scripts/check_version_sync.py`), das die Divergenz selbst findet.
 - **Python-Version:** CI-Matrix in `ci.yml`, Classifiers und `requires-python`

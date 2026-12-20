@@ -2,7 +2,7 @@
 
 # 📰 amtsblatt-mcp
 
-![Version](https://img.shields.io/badge/version-0.24.0-blue)
+![Version](https://img.shields.io/badge/version-0.24.1-blue)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![MCP](https://img.shields.io/badge/MCP-Model%20Context%20Protocol-purple)](https://modelcontextprotocol.io/)
@@ -346,7 +346,7 @@ Authentifizierung, daher wird kein Bulk-Dump gepflegt.
 | **Wer entscheidet** | Über HTTP der `MCP-Protocol-Version`-Header jeder Anfrage: `2026-07-28` wird als in sich geschlossene Anfrage ohne Handshake und ohne Session bedient; ein Wert der Handshake-Ära oder kein Header führt in den `initialize`-Pfad. Über stdio die erste Anfrage des Clients: eine `server/discover`-Probe öffnet eine moderne Verbindung. |
 | **`serverInfo`** | Name `amtsblatt_mcp` und die Paketversion, im `_meta` jedes modernen Resultats |
 | **Gepinnt in** | `MCP_PROTOCOL_VERSION` in [`_app.py`](src/amtsblatt_mcp/_app.py), re-exportiert über `server.py` |
-| **SDK** | `mcp[cli]>=2.0.0,<3` |
+| **SDK** | `mcp[cli]>=2.4.0,<3` |
 | **Cache-Hinweise** | `tools/list` und `server/discover`: `ttlMs` 300000, `cacheScope` `public` |
 
 Das MCP-Python-SDK handelt die Protokollversion in der Session-Schicht aus und
@@ -424,23 +424,62 @@ duplizieren.
 
 ```bash
 pip install -e ".[dev]"
-PYTHONPATH=src pytest tests/ -m "not live"   # 75 Tests, ohne Netzwerk
-PYTHONPATH=src pytest tests/ -m live         # gegen die echte API
+PYTHONPATH=src pytest tests/ -m "not live"   # ohne Netzwerk
+python scripts/check_ruff_pin.py
 ruff check src/ tests/ scripts/
 ruff format --check src/ tests/ scripts/
 python scripts/check_version_sync.py
+PYTHONPATH=src pytest tests/test_allowlist.py -m "not live" -v   # eigener CI-Job
 ```
 
-Das sind dieselben Gates wie in der CI, über dieselben Verzeichnisse. Das
-`dev`-Extra pinnt ruff auf die Version, die auch die CI installiert — ein
-lokaler Lauf und ein CI-Lauf stimmen damit überein.
+Das sind die Befehle der CI, in ihrer Reihenfolge und über dieselben
+Verzeichnisse; `tests/test_gate_docs.py` schlägt fehl, wenn `ci.yml` einen
+dazubekommt, den diese Liste nicht nennt. ruff kommt gepinnt aus dem
+`dev`-Extra, wie in der CI. `check_ruff_pin.py` stellt sicher, dass genau
+dieses ruff im `PATH` gewinnt: Ein älteres ruff weiter vorn im `PATH` ginge
+sonst vor, ohne dass der Install etwas meldet. Der Allowlist-Lauf wiederholt
+Tests, die das erste `pytest` schon abdeckt; die CI fährt sie als eigenen Job,
+damit ein Fehler dort in der Check-Liste unübersehbar ist.
+
+Zwei Prüfungen laufen nur in der CI: der Job `docker` (Härtung des Images) und
+gitleaks (`security.yml`).
+
+```bash
+PYTHONPATH=src pytest tests/ -m live         # gegen die echte API
+```
+
+Die Live-Suite ist kein Gate für Pull Requests; die CI fährt sie einmal am
+Tag nach Zeitplan. Wer Rückgabeform, Fehlerpfad oder Text eines Werkzeugs
+ändert, fährt sie vor dem Pull Request einmal mit — kein Check am Pull
+Request zeigt den Bruch.
 
 Die Suite deckt den verbindlichen Portfolio-Satz ab: Suche in grüner Rubrik mit
 Quell-URL, **gesperrte Rubrik → Erklärung mit null HTTP-Calls**, Kantonsfilter,
 Fristberechnung in Europe/Zurich gegen ein fixes «heute», Pagination über eine
 Seitengrenze, Sprach-Deduplikation, Boolean-Normalisierung und Verhalten bei
-nicht erreichbarer API. Die Fixtures sind gekürzte echte Antworten, konsistent
-anonymisiert — keine echten Personendaten.
+nicht erreichbarer API.
+
+Die Tests arbeiten mit zwei Arten von Fixtures, und die belegen Verschiedenes:
+
+- **Aufgezeichnete Antworten** in [`tests/fixtures/`](tests/fixtures/) — je
+  Abfrageform eine echte Antwort von amtsblattportal.ch, aufgezeichnet durch
+  die Werkzeuge selbst und damit durch die Freigabeliste. Gekürzt ist allein
+  die Zahl der Listeneinträge, nie ein Feld; die Taxonomie liegt ungekürzt da,
+  weil der Server jede Rubrik darin einordnet. Herkunft, Aufnahmedatum,
+  Auswahlregel und SHA-256 je Datei stehen in
+  [`tests/fixtures/PROVENANCE.md`](tests/fixtures/PROVENANCE.md).
+  Personendaten enthalten sie keine, und zwar nicht, weil etwas anonymisiert
+  wurde: Trefferlisten führen Firmen und Amtsstellen, und die Volltexte stammen
+  aus einer Beschaffungsrubrik statt aus dem Handelsregister. Zwei Tests prüfen
+  dieses Ergebnis, statt dem Verfahren zu vertrauen. Neu aufzeichnen mit
+  `PYTHONPATH=src python scripts/record_fixtures.py`.
+- **Stubs** in `tests/fixtures.py` — von Hand geschriebene Python-Literale in
+  der Form der Quelle, gekürzt und anonymisiert; wo eine Person vorkäme, steht
+  ein Platzhalter. Sie decken ab, was die Aufzeichnungen nicht enthalten: die
+  gesperrten Rubriken, die der Server nie abholt, die Fehlerpfade, die die
+  Quelle nicht auf Bestellung liefert, und Sonderformen wie eine in einer
+  anderen Sprache wiederveröffentlichte Meldung. Wie eine echte Erfolgsantwort
+  aussieht, können sie nicht belegen — dafür sind die Aufzeichnungen da.
 
 ## Projektstruktur
 
@@ -456,7 +495,8 @@ amtsblatt-mcp/
 │   ├── test_allowlist.py    # Datenschutz-Invarianten (eigener CI-Job)
 │   ├── test_search.py       # Suche, Beschaffung, Pagination, Dedup, Fehler
 │   ├── test_publication.py  # XML-Parsing, Fristen, Egress-Allow-List
-│   └── fixtures.py          # Anonymisierte echte Antworten
+│   ├── fixtures/            # Aufgezeichnete echte Antworten + PROVENANCE.md
+│   └── fixtures.py          # Handgeschriebene Stubs: Sperren, Fehlerpfade
 ├── docs/
 │   ├── rubric-classification.md   # Warum jede der 152 Rubriken offen/zu ist
 │   ├── procurement-coverage.md    # Gemessene OB-*-Volumina; warum `active` gemessen wird

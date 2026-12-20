@@ -2,7 +2,7 @@
 
 # 📰 amtsblatt-mcp
 
-![Version](https://img.shields.io/badge/version-0.24.0-blue)
+![Version](https://img.shields.io/badge/version-0.24.1-blue)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![MCP](https://img.shields.io/badge/MCP-Model%20Context%20Protocol-purple)](https://modelcontextprotocol.io/)
@@ -361,7 +361,7 @@ authentication, so no bulk dump is maintained.
 | **Who picks** | Over HTTP, the `MCP-Protocol-Version` header of each request: `2026-07-28` is served as a self-contained request with no handshake and no session; a handshake-era value or no header goes to the `initialize` path. Over stdio, the client's first request: a `server/discover` probe opens a modern connection. |
 | **`serverInfo`** | Name `amtsblatt_mcp` and the package version, stamped into the `_meta` of every modern result |
 | **Pinned in** | `MCP_PROTOCOL_VERSION` in [`_app.py`](src/amtsblatt_mcp/_app.py), re-exported from `server.py` |
-| **SDK** | `mcp[cli]>=2.0.0,<3` |
+| **SDK** | `mcp[cli]>=2.4.0,<3` |
 | **Cache hints** | `tools/list` and `server/discover`: `ttlMs` 300000, `cacheScope` `public` |
 
 The MCP Python SDK negotiates the protocol version in the session layer and
@@ -467,22 +467,60 @@ specifically, not a wholesale change of what every tool returns.
 
 ```bash
 pip install -e ".[dev]"
-PYTHONPATH=src pytest tests/ -m "not live"   # 75 tests, no network
-PYTHONPATH=src pytest tests/ -m live         # hits the real API
+PYTHONPATH=src pytest tests/ -m "not live"   # no network
+python scripts/check_ruff_pin.py
 ruff check src/ tests/ scripts/
 ruff format --check src/ tests/ scripts/
 python scripts/check_version_sync.py
+PYTHONPATH=src pytest tests/test_allowlist.py -m "not live" -v   # own CI job
 ```
 
-These are the same gates CI runs, over the same directories. The `dev` extra
-pins ruff to the version CI installs, so a local run and a CI run agree.
+These are the commands CI runs, in its order and over the same directories;
+`tests/test_gate_docs.py` fails if `ci.yml` gains one this list does not name.
+ruff comes pinned from the `dev` extra, as in CI. `check_ruff_pin.py` makes
+sure that pinned ruff is the one on your `PATH`: an older ruff earlier on the
+`PATH` would otherwise win without the install saying anything. The allow-list
+run repeats tests the first `pytest` already covers; CI runs them as a job of
+their own so that a failure there stands out in the checks list.
+
+Two checks run only in CI: the `docker` job (image hardening) and gitleaks
+(`security.yml`).
+
+```bash
+PYTHONPATH=src pytest tests/ -m live         # hits the real API
+```
+
+The live suite is not a pull-request gate; CI runs it on a daily schedule.
+Run it before a pull request that changes a tool's return shape, error path
+or text — no pull-request check will show the break.
 
 The suite covers the mandatory portfolio set: green-rubric search with source
 URL, **blocked rubric → explanation with zero HTTP calls**, canton filtering,
 Europe/Zurich deadline arithmetic against a fixed "today", pagination across a
 page boundary, language deduplication, boolean normalisation, and API-unreachable
-handling. Fixtures are shortened real responses, consistently anonymised — no
-real personal data.
+handling.
+
+The tests use two kinds of fixtures, and they prove different things:
+
+- **Recorded responses** in [`tests/fixtures/`](tests/fixtures/) — one real
+  answer from amtsblattportal.ch per query form, recorded through the tools
+  themselves and therefore through the green allow-list. Only the number of
+  list entries is cut, never a field; the taxonomy is kept whole, because the
+  server classifies every rubric in it. Origin, recording date, selection rule
+  and SHA-256 for each file are in
+  [`tests/fixtures/PROVENANCE.md`](tests/fixtures/PROVENANCE.md). They hold no
+  personal data, and not because anything was anonymised: hit lists name
+  companies and authorities, and the full texts come from a procurement rubric
+  rather than the commercial register. Two tests check that result instead of
+  trusting the procedure. Re-record with
+  `PYTHONPATH=src python scripts/record_fixtures.py`.
+- **Stubs** in `tests/fixtures.py` — Python literals written by hand in the
+  source's shape, shortened and anonymised; where a person would appear, the
+  name is a placeholder. They cover what the recordings do not: the blocked
+  rubrics, which the server never fetches, the error paths, which the source
+  does not produce on demand, and edge shapes such as a notice republished in
+  another language. They cannot prove what a real success response looks
+  like — that is what the recordings are for.
 
 ## Project Structure
 
@@ -498,7 +536,8 @@ amtsblatt-mcp/
 │   ├── test_allowlist.py    # Data-protection invariants (own CI job)
 │   ├── test_search.py       # Search, procurement, pagination, dedup, errors
 │   ├── test_publication.py  # XML parsing, deadlines, egress allow-list
-│   └── fixtures.py          # Anonymised real responses
+│   ├── fixtures/            # Recorded real responses + PROVENANCE.md
+│   └── fixtures.py          # Hand-written stubs: blocked rubrics, error paths
 ├── docs/
 │   ├── rubric-classification.md   # Why each of the 152 rubrics is open/closed
 │   ├── procurement-coverage.md    # Measured OB-* volume; why `active` is measured

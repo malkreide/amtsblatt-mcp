@@ -6,6 +6,29 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.24.1] — 2026-12-20
+
+Patch, weil der Server selbst nichts anders macht. Was Clients sehen, kommt
+aus dem SDK: `mcp` 2.4.0 lässt automatisch erzeugte `title`-Felder aus den
+Schemas weg und beantwortet einen unbekannten Prompt mit `-32602` statt
+`-32603`. Beides lieferten frische Installationen von 0.24.0 schon seit dem
+18.12.2026 aus, denn 0.24.0 verlangt auf PyPI nur `mcp[cli]>=2.0.0,<3`. Das
+Release bringt den veröffentlichten Fingerabdruck wieder in Einklang mit dem,
+was ausgeliefert wird: Namen, Beschreibungen und Annotationen der sechs
+Werkzeuge sind unverändert, die Hashes nicht (siehe *Tool Definition Changes*).
+
+### Changed
+
+- **`mcp[cli]>=2.4.0,<3` statt `>=2.0.0,<3`.** `mcp` 2.4.0 erschien am
+  18.12.2026 um 23:43 UTC; ab dem geplanten Lauf vom 19.12. war `main` rot,
+  weil die CI das SDK frisch innerhalb der Spanne installiert. 2.4.0 lässt in
+  den Werkzeug-Schemas 50 automatisch erzeugte `title`-Felder weg
+  (`"title": "Keyword"`, `…Arguments`, `Result`) und beantwortet einen
+  unbekannten Prompt mit `-32602` statt `-32603`. Dieselbe Spanne liess frische
+  Installationen von 0.24.0 schon seit dem 18.12. die neue Form ausliefern,
+  während `tool-hashes.json` die alte beschrieb. Die Untergrenze bindet den
+  Fingerabdruck wieder an das SDK, das ihn erzeugt.
+
 ### Removed
 
 - **`uv.lock`.** Kein Installationsweg las es — CI `pip install -e ".[dev]"`,
@@ -23,6 +46,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Die READMEs beschreiben die Fixtures, wie sie sind.** Dort hiess es,
+  `tests/fixtures.py` seien «gekürzte echte Antworten, konsistent
+  anonymisiert». Es sind von Hand geschriebene Stubs mit Platzhaltern, und sie
+  können die Form einer echten Erfolgsantwort nicht belegen. Die echten
+  Aufzeichnungen in `tests/fixtures/` mit ihrem Nachweis `PROVENANCE.md`
+  fehlten ganz. Beide Arten stehen jetzt mit dem, was sie belegen und was
+  nicht. Zahl und Aufnahmedatum der Aufzeichnungen nennt nur der Nachweis,
+  damit die READMEs beim nächsten Aufzeichnen nicht still veralten.
+- **README, README.de, CONTRIBUTING und CONTRIBUTING.de nennen wieder alle
+  Gates der CI.** `python scripts/check_ruff_pin.py` und der Lauf des Jobs
+  `allowlist` fehlten in allen vier; wer der Doku folgte, war lokal grün und
+  in der CI rot. Die READMEs nannten dazu «75 Tests» bei 471. Die Zahl ist
+  weg, statt nachgeführt. `tests/test_gate_docs.py` hält die Gate-Abschnitte
+  der vier Dokumente und von `CLAUDE.md` gegen die `run:`-Zeilen von `ci.yml`,
+  verlangt für jeden weiteren Job eine begründete Einordnung und lässt keine
+  Testzahl mehr zu.
 - **`publish.yml` lädt `mcp-publisher` in einer festen Version** (`OPS-005`).
   `releases/latest` hängte den Registry-Eintrag am Zustand eines fremden
   Release: Am 11.12.2026 erschien v1.8.25 ohne Binaries, der Download lieferte
@@ -38,6 +77,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   diesem Test, während die Sperre selbst hielt. Der Test prüft jetzt Flag und
   Text: die Gegenprobe ohne beide Sperren lässt ihn fallen, ebenso eine
   Verweigerung als gewöhnliches Ergebnis.
+
+### Tool Definition Changes
+
+- **Alle sechs Hashes in `tool-hashes.json` haben sich geändert**, durch das
+  SDK und nicht durch den Server. Aus `inputSchema` und `outputSchema` fallen
+  die automatisch erzeugten `title`-Felder weg; sonst ist nichts anders: Namen,
+  Beschreibungen, Annotationen und alle übrigen Schema-Werte sind identisch,
+  nichts kam hinzu. Ein Client, der Hashes vergleicht, sieht eine Änderung; zu
+  prüfen gibt es inhaltlich nichts Neues.
 
 ## [0.24.0] — 2026-12-11
 
