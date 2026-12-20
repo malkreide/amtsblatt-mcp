@@ -2,7 +2,9 @@
 
 These are the tests that must never be relaxed. Every one of them asserts that
 a blocked rubric produces an explanation and NO network call, rather than a
-silent empty result.
+silent empty result — except the controls, which switch the gate off on
+purpose and require the request to go out, so that "no call" is a measurement
+and not a blind spot of the harness.
 """
 
 from __future__ import annotations
@@ -12,8 +14,9 @@ from time import monotonic
 import httpx
 import pytest
 import respx
+from mcp import Client
 
-from amtsblatt_mcp import _taxonomy, inputs
+from amtsblatt_mcp import _http, _taxonomy, inputs
 from amtsblatt_mcp._http import _assert_green_params, _search
 from amtsblatt_mcp._taxonomy import _reset_rubrics_cache
 from amtsblatt_mcp.constants import (
@@ -36,7 +39,9 @@ from amtsblatt_mcp.server import (
     gazette_get_publication,
     gazette_list_rubrics,
     gazette_search_publications,
+    mcp,
 )
+from amtsblatt_mcp.tools import search as search_tools
 
 from ._tool_error import expect_tool_error
 from .fixtures import MOCK_RUBRICS, MOCK_SEARCH, MOCK_XML_BLOCKED_RUBRIC
@@ -187,6 +192,79 @@ async def test_search_helper_cannot_be_tricked_into_a_blocked_rubric():
         with pytest.raises(RubricBlocked):
             await _search({"rubrics": "SB"})
     assert route.call_count == 0, "a blocked rubric must never reach the network"
+
+
+# ---------------------------------------------------------------------------
+# The structural gate, all the way to the client
+# ---------------------------------------------------------------------------
+#
+# The tests above show that `_assert_green_params` raises. They do not show what
+# a client sees when it does: that takes the tool's `except` branch, the
+# `_handle_error` mapping and the SDK turning a `ToolError` into `isError`. No
+# test covered that path until #118 traced it by hand; these keep it covered.
+#
+# To reach the structural gate at all, everything in front of it is switched
+# off — the stand-in for a future code path that forgets the tool-level check.
+# The control test then switches off the gate as well and requires the request
+# to go out. Without it, "zero requests" could just as well mean the harness
+# never sees one.
+
+_EMPTY_PAGE = {"content": [], "total": 0, "pageRequest": {"sortOrders": [], "page": 0, "size": 20}}
+
+# Each search tool, with arguments that carry the blocked code into `_search`.
+# Procurement takes no rubric from the caller; its scope resolution is made to
+# hand one over instead (see `_bypass_every_check_before_the_gate`).
+_SEARCH_TOOLS = {
+    "gazette_search_publications": {"rubric": "KK"},
+    "gazette_search_detailed": {"rubric": "KK"},
+    "gazette_search_procurement": {},
+}
+
+
+async def _no_validation(code, kind):
+    return None
+
+
+def _bypass_every_check_before_the_gate(monkeypatch):
+    monkeypatch.setattr(search_tools, "is_green", lambda code: True)
+    monkeypatch.setattr(search_tools, "_validate_rubric_code", _no_validation)
+    monkeypatch.setattr(
+        search_tools, "_procurement_scope", lambda canton, include_inactive: (["KK"], [], [])
+    )
+
+
+async def _call_through_a_client(tool, arguments):
+    with respx.mock:
+        route = respx.get(f"{GAZETTE_BASE}/publications").mock(
+            return_value=httpx.Response(200, json=_EMPTY_PAGE)
+        )
+        async with Client(mcp) as client:
+            result = await client.call_tool(tool, {"params": arguments})
+    return result, route.call_count
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tool", sorted(_SEARCH_TOOLS))
+async def test_structural_gate_reaches_the_client_as_a_refusal(tool, monkeypatch):
+    _bypass_every_check_before_the_gate(monkeypatch)
+    result, requests = await _call_through_a_client(tool, _SEARCH_TOOLS[tool])
+
+    assert requests == 0, "a blocked rubric reached the network"
+    assert result.is_error is True, "a refusal must not come back as a result"
+    text = result.content[0].text
+    assert explain_blocked("KK", kind="rubric") in text, "the explanation must arrive intact"
+    assert "_provenance: refused_" in text.splitlines(), "refused, not degraded: no retry hint"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tool", sorted(_SEARCH_TOOLS))
+async def test_control_without_the_structural_gate_the_request_goes_out(tool, monkeypatch):
+    _bypass_every_check_before_the_gate(monkeypatch)
+    monkeypatch.setattr(_http, "is_green", lambda code: True)
+    result, requests = await _call_through_a_client(tool, _SEARCH_TOOLS[tool])
+
+    assert requests == 1, "the harness did not see the request; the refusal test proves nothing"
+    assert result.is_error is False
 
 
 # ---------------------------------------------------------------------------
