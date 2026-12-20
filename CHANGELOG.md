@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **`mcp[cli]>=2.4.0,<3` statt `>=2.0.0,<3`.** `mcp` 2.4.0 erschien am
+  18.12.2026 um 23:43 UTC; ab dem geplanten Lauf vom 19.12. war `main` rot,
+  weil die CI das SDK frisch innerhalb der Spanne installiert. 2.4.0 lässt in
+  den Werkzeug-Schemas 50 automatisch erzeugte `title`-Felder weg
+  (`"title": "Keyword"`, `…Arguments`, `Result`) und beantwortet einen
+  unbekannten Prompt mit `-32602` statt `-32603`. Dieselbe Spanne liess frische
+  Installationen von 0.24.0 schon seit dem 18.12. die neue Form ausliefern,
+  während `tool-hashes.json` die alte beschrieb. Die Untergrenze bindet den
+  Fingerabdruck wieder an das SDK, das ihn erzeugt.
+
 ### Fixed
 
 - **`publish.yml` lädt `mcp-publisher` in einer festen Version** (`OPS-005`).
@@ -23,6 +35,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   diesem Test, während die Sperre selbst hielt. Der Test prüft jetzt Flag und
   Text: die Gegenprobe ohne beide Sperren lässt ihn fallen, ebenso eine
   Verweigerung als gewöhnliches Ergebnis.
+
+### Tool Definition Changes
+
+- **Alle sechs Hashes in `tool-hashes.json` haben sich geändert**, durch das
+  SDK und nicht durch den Server. Aus `inputSchema` und `outputSchema` fallen
+  die automatisch erzeugten `title`-Felder weg; sonst ist nichts anders: Namen,
+  Beschreibungen, Annotationen und alle übrigen Schema-Werte sind identisch,
+  nichts kam hinzu. Ein Client, der Hashes vergleicht, sieht eine Änderung; zu
+  prüfen gibt es inhaltlich nichts Neues.
 
 ## [0.24.0] — 2026-12-11
 
