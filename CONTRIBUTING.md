@@ -16,12 +16,23 @@ For anything touching the rubric allow-list, read
 2. `pip install -e ".[dev]"`
 3. Make the change.
 4. `PYTHONPATH=src pytest tests/ -m "not live"` — all green.
-5. `ruff check src/ tests/ scripts/` and `ruff format --check src/ tests/ scripts/`
+5. `python scripts/check_ruff_pin.py` — passes. It checks that the `ruff` on
+   your `PATH` is the one pinned in the `dev` extra; an older ruff earlier on
+   the `PATH` would otherwise win without the install saying anything.
+6. `ruff check src/ tests/ scripts/` and `ruff format --check src/ tests/ scripts/`
    — clean. Both run over the same three directories CI does; the pinned ruff
    comes from the `dev` extra in step 2.
-6. `python scripts/check_version_sync.py` — passes.
-7. Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`,
+7. `python scripts/check_version_sync.py` — passes.
+8. `PYTHONPATH=src pytest tests/test_allowlist.py -m "not live" -v` — all
+   green. Step 4 already runs these tests; CI runs them again as a job of their
+   own, so that a failure in the allow-list stands out in the checks list.
+9. Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`,
    `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
+
+Steps 2 and 4–8 are the commands CI runs, in its order;
+`tests/test_gate_docs.py` holds them against `ci.yml`. CI additionally builds
+the Docker image and runs gitleaks (`security.yml`); neither is part of this
+list.
 
 ## Changing the rubric allow-list
 
