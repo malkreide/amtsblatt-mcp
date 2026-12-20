@@ -35,6 +35,27 @@ Die Schritte 2 und 4–8 sind die Befehle der CI, in ihrer Reihenfolge;
 Docker-Image und fährt gitleaks (`security.yml`); beides gehört nicht zu dieser
 Liste.
 
+## Abhängigkeiten
+
+Es gibt kein Lockfile. Verbindlich sind die Versionsspannen in
+`pyproject.toml`, und jeder Installationsweg löst sie frisch auf: die CI
+(`pip install -e ".[dev]"`), das Docker-Image (`pip install .`) und alle
+Nutzenden (`pip install` oder `uvx`, aus dem Wheel auf PyPI, das kein Lock
+mitführt). Die CI testet damit die neuesten Versionen, die die Spannen
+zulassen — dieselben, die Nutzende am selben Tag bekommen. So fiel der Bruch
+durch `mcp` 2.4.0 am 19.12.2026 auf, einen Tag nach dessen Erscheinen.
+
+- Abhängigkeiten in `pyproject.toml` ändern und nirgends sonst. Obergrenzen wie
+  `mcp[cli]<3` sind gewollt: Eine neue Hauptversion wird bewusst übernommen,
+  indem man die Grenze anhebt, nicht durch einen Resolver.
+- Exakt pinnen nur dort, wo ein lokaler Lauf die CI auf die Version genau
+  nachstellen muss — heute ist das `ruff` im `dev`-Extra.
+- Kein `uv.lock` einchecken. `uv run` und `uv sync` legen lokal eines an,
+  deshalb steht es in `.gitignore`. Ein Lockfile, das kein Installationsweg
+  liest, veraltet unbemerkt: Das letzte nannte nach dem Release 0.24.0 noch
+  0.23.0, und der ruff-Bump von Dependabot vom 01.12.2026 (Ökosystem `pip`)
+  hatte nur `pyproject.toml` geändert.
+
 ## Änderungen an der Rubrik-Allow-List
 
 **Das ist die eine Änderung, die mehr braucht als eine bestandene Testsuite.**
@@ -88,7 +109,21 @@ Standard zu belassen.
 
 ## Test-Konventionen
 
-- `respx` mockt httpx; Fixtures liegen in `tests/fixtures.py` als Python-Literale.
+- `respx` mockt httpx. Fixtures gibt es in zwei Arten, und die belegen
+  Verschiedenes:
+  - **Aufgezeichnete Antworten** in `tests/fixtures/`, geladen über
+    `tests/fixture_data.py`. Sie gehören überall dorthin, wo ein Test davon
+    abhängt, wie eine echte Erfolgsantwort aussieht. Neu aufzeichnen mit
+    `PYTHONPATH=src python scripts/record_fixtures.py`: Der Recorder fährt
+    durch die Werkzeuge und damit durch die Freigabeliste und schreibt
+    `tests/fixtures/PROVENANCE.md` mit Herkunft, Datum, Auswahl und SHA-256
+    neu. Eine Aufzeichnung nie von Hand nachbessern — eine korrigierte Antwort
+    ist wieder eine erfundene, und `test_die_pruefsumme_im_nachweis_stimmt`
+    schlägt fehl.
+  - **Stubs** in `tests/fixtures.py`, von Hand als Python-Literale
+    geschrieben, für das, was sich nicht aufzeichnen lässt: die gesperrten
+    Rubriken, die Fehlerpfade und Sonderformen der Quelle. Ein Stub kodiert die
+    Annahme seines Autors; über die echte Form der Quelle belegt er nichts.
 - Tools werden direkt aufgerufen (`await gazette_search_publications(SearchInput(...))`),
   nicht über einen MCP-Client.
 - Auf die ausgehende Query mit `route.calls[0].request.url.params` prüfen.
@@ -101,8 +136,14 @@ Standard zu belassen.
   Fehlerpfad oder Text eines Tools ändert, kann deshalb `tests/test_live.py`
   brechen, ohne dass ein Check am PR es zeigt — vor dem PR einmal
   `PYTHONPATH=src pytest tests/ -m live` fahren.
-- Fixtures dürfen **keine echten Personendaten** enthalten, konsistent
-  anonymisiert.
+- Fixtures dürfen **keine echten Personendaten** enthalten. Stubs kommen
+  durch Anonymisieren dahin: erfundene Platzhalter, konsistent. Aufzeichnungen
+  sind nicht anonymisiert; sie bleiben frei von Personendaten durch das, was
+  aufgezeichnet wird — nur durch die Werkzeuge, die Volltexte aus einer
+  Beschaffungsrubrik statt aus dem Handelsregister. Wer den Aufzeichnungsplan
+  erweitert, prüft das erneut: `test_keine_aufzeichnung_traegt_eine_gesperrte_rubrik`
+  und `test_die_volltexte_stammen_aus_der_beschaffung` müssen weiter bestehen.
+  Eine Aufzeichnung ist eine Datei im Repository, kein flüchtiger Abruf.
 
 ## Datenquellen
 
@@ -131,9 +172,10 @@ Zuzumachen hiesse zu behaupten, der Vergleich sei gelaufen.
 Vertrag mit der Quelle hat sich geändert, oder die Quelle ist gerade aus. Beides
 gehört gesehen, nur das Erste gehört gefixt. Bitte den Lauf lesen, bevor der Job
 deaktiviert wird — so stirbt dieser Check, und er ist der einzige im Repo, der
-einer falschen Grundannahme über amtsblattportal.ch widersprechen kann. Jeder andere Test
-prüft gegen eine Fixture, und die Fixture ist aus derselben Annahme geschrieben
-wie der Code.
+einer falschen Grundannahme über amtsblattportal.ch, wie es heute ist,
+widersprechen kann. Jeder andere Test prüft gegen eine Fixture: einen Stub, aus
+derselben Annahme geschrieben wie der Code, oder eine Aufzeichnung, die die
+Quelle so zeigt, wie sie am Tag der Aufnahme war.
 
 ## Lizenz
 
