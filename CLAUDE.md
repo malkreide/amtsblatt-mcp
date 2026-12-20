@@ -381,6 +381,10 @@ auseinandergelaufen:
 - **Gate-Befehle:** `README.md`, `README.de.md`, `CONTRIBUTING.md`,
   `CONTRIBUTING.de.md` — alle vier nennen dieselben Befehle wie `ci.yml`.
   Nennt die Doku weniger als die CI prüft, ist man lokal grün und in der CI rot.
+  `tests/test_gate_docs.py` hält die vier und die Gate-Liste oben gegen die
+  `run:`-Zeilen der Jobs `test` und `allowlist`; jeder weitere Job in `ci.yml`
+  muss dort begründet eingeordnet werden. Eine Testzahl nennt keiner der
+  Abschnitte: die READMEs sagten 75, als es 471 waren.
 - **Version:** `pyproject.toml` ↔ `server.json` / README / `src` — dafür gibt es
   ein Gate (`scripts/check_version_sync.py`), das die Divergenz selbst findet.
 - **Python-Version:** CI-Matrix in `ci.yml`, Classifiers und `requires-python`

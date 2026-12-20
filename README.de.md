@@ -419,16 +419,34 @@ duplizieren.
 
 ```bash
 pip install -e ".[dev]"
-PYTHONPATH=src pytest tests/ -m "not live"   # 75 Tests, ohne Netzwerk
-PYTHONPATH=src pytest tests/ -m live         # gegen die echte API
+PYTHONPATH=src pytest tests/ -m "not live"   # ohne Netzwerk
+python scripts/check_ruff_pin.py
 ruff check src/ tests/ scripts/
 ruff format --check src/ tests/ scripts/
 python scripts/check_version_sync.py
+PYTHONPATH=src pytest tests/test_allowlist.py -m "not live" -v   # eigener CI-Job
 ```
 
-Das sind dieselben Gates wie in der CI, über dieselben Verzeichnisse. Das
-`dev`-Extra pinnt ruff auf die Version, die auch die CI installiert — ein
-lokaler Lauf und ein CI-Lauf stimmen damit überein.
+Das sind die Befehle der CI, in ihrer Reihenfolge und über dieselben
+Verzeichnisse; `tests/test_gate_docs.py` schlägt fehl, wenn `ci.yml` einen
+dazubekommt, den diese Liste nicht nennt. ruff kommt gepinnt aus dem
+`dev`-Extra, wie in der CI. `check_ruff_pin.py` stellt sicher, dass genau
+dieses ruff im `PATH` gewinnt: Ein älteres ruff weiter vorn im `PATH` ginge
+sonst vor, ohne dass der Install etwas meldet. Der Allowlist-Lauf wiederholt
+Tests, die das erste `pytest` schon abdeckt; die CI fährt sie als eigenen Job,
+damit ein Fehler dort in der Check-Liste unübersehbar ist.
+
+Zwei Prüfungen laufen nur in der CI: der Job `docker` (Härtung des Images) und
+gitleaks (`security.yml`).
+
+```bash
+PYTHONPATH=src pytest tests/ -m live         # gegen die echte API
+```
+
+Die Live-Suite ist kein Gate für Pull Requests; die CI fährt sie einmal am
+Tag nach Zeitplan. Wer Rückgabeform, Fehlerpfad oder Text eines Werkzeugs
+ändert, fährt sie vor dem Pull Request einmal mit — kein Check am Pull
+Request zeigt den Bruch.
 
 Die Suite deckt den verbindlichen Portfolio-Satz ab: Suche in grüner Rubrik mit
 Quell-URL, **gesperrte Rubrik → Erklärung mit null HTTP-Calls**, Kantonsfilter,

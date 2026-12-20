@@ -20,6 +20,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **README, README.de, CONTRIBUTING und CONTRIBUTING.de nennen wieder alle
+  Gates der CI.** `python scripts/check_ruff_pin.py` und der Lauf des Jobs
+  `allowlist` fehlten in allen vier; wer der Doku folgte, war lokal grün und
+  in der CI rot. Die READMEs nannten dazu «75 Tests» bei 471. Die Zahl ist
+  weg, statt nachgeführt. `tests/test_gate_docs.py` hält die Gate-Abschnitte
+  der vier Dokumente und von `CLAUDE.md` gegen die `run:`-Zeilen von `ci.yml`,
+  verlangt für jeden weiteren Job eine begründete Einordnung und lässt keine
+  Testzahl mehr zu.
 - **`publish.yml` lädt `mcp-publisher` in einer festen Version** (`OPS-005`).
   `releases/latest` hängte den Registry-Eintrag am Zustand eines fremden
   Release: Am 11.12.2026 erschien v1.8.25 ohne Binaries, der Download lieferte
