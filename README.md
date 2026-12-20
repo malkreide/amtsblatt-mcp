@@ -463,15 +463,32 @@ specifically, not a wholesale change of what every tool returns.
 
 ```bash
 pip install -e ".[dev]"
-PYTHONPATH=src pytest tests/ -m "not live"   # 75 tests, no network
-PYTHONPATH=src pytest tests/ -m live         # hits the real API
+PYTHONPATH=src pytest tests/ -m "not live"   # no network
+python scripts/check_ruff_pin.py
 ruff check src/ tests/ scripts/
 ruff format --check src/ tests/ scripts/
 python scripts/check_version_sync.py
+PYTHONPATH=src pytest tests/test_allowlist.py -m "not live" -v   # own CI job
 ```
 
-These are the same gates CI runs, over the same directories. The `dev` extra
-pins ruff to the version CI installs, so a local run and a CI run agree.
+These are the commands CI runs, in its order and over the same directories;
+`tests/test_gate_docs.py` fails if `ci.yml` gains one this list does not name.
+ruff comes pinned from the `dev` extra, as in CI. `check_ruff_pin.py` makes
+sure that pinned ruff is the one on your `PATH`: an older ruff earlier on the
+`PATH` would otherwise win without the install saying anything. The allow-list
+run repeats tests the first `pytest` already covers; CI runs them as a job of
+their own so that a failure there stands out in the checks list.
+
+Two checks run only in CI: the `docker` job (image hardening) and gitleaks
+(`security.yml`).
+
+```bash
+PYTHONPATH=src pytest tests/ -m live         # hits the real API
+```
+
+The live suite is not a pull-request gate; CI runs it nightly. Run it before
+a pull request that changes a tool's return shape, error path or text — no
+pull-request check will show the break.
 
 The suite covers the mandatory portfolio set: green-rubric search with source
 URL, **blocked rubric → explanation with zero HTTP calls**, canton filtering,
