@@ -357,7 +357,7 @@ authentication, so no bulk dump is maintained.
 | **Who picks** | Over HTTP, the `MCP-Protocol-Version` header of each request: `2026-07-28` is served as a self-contained request with no handshake and no session; a handshake-era value or no header goes to the `initialize` path. Over stdio, the client's first request: a `server/discover` probe opens a modern connection. |
 | **`serverInfo`** | Name `amtsblatt_mcp` and the package version, stamped into the `_meta` of every modern result |
 | **Pinned in** | `MCP_PROTOCOL_VERSION` in [`_app.py`](src/amtsblatt_mcp/_app.py), re-exported from `server.py` |
-| **SDK** | `mcp[cli]>=2.0.0,<3` |
+| **SDK** | `mcp[cli]>=2.4.0,<3` |
 | **Cache hints** | `tools/list` and `server/discover`: `ttlMs` 300000, `cacheScope` `public` |
 
 The MCP Python SDK negotiates the protocol version in the session layer and
