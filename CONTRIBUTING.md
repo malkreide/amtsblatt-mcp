@@ -82,8 +82,22 @@ implicit default.
 - Python 3.11+, type hints required.
 - Ruff, line length 100.
 - Follow the existing MCPServer / Pydantic v2 patterns in `server.py`: one
-  Pydantic input model per tool, German docstrings in Google style, tools return
-  `str` and never raise — errors come back as explanatory messages.
+  Pydantic input model per tool, German docstrings in Google style.
+- Tools are typed `-> str`, and what they return is a result
+  (`isError: false`). A tool that cannot deliver data raises `ToolError`
+  instead (since 0.24.0, `OBS-001`), so the client sees `isError: true`:
+  refusals (blocked rubric, unknown code, a filter the source silently
+  dropped, denied egress) end in `_provenance: refused`, source failures (HTTP
+  error, timeout, no connection, unparsable XML) in `_provenance: degraded`.
+  The message is the full envelope — attribution, sentence, footer — never a
+  bare sentence: build it with `_note(...)` or `_handle_error(e)` from
+  `_envelope.py`.
+- Everything else is a result, with its footer: an empty hit list (with the
+  actionable `empty_note`), an explanation that is itself the answer
+  (`gazette_search_procurement` for a canton without a procurement rubric,
+  `_provenance: no_call`), full texts that `gazette_search_detailed` withholds
+  (listed in `withheld_ids`; the hit list stands) and `gazette_source_status`
+  reporting the source as unreachable.
 - New tools need tests. Tools that touch rubrics need allow-list tests.
 
 ## Testing conventions
@@ -107,7 +121,13 @@ implicit default.
 - Assert on the outgoing query with `route.calls[0].request.url.params`.
 - For anything blocked, assert `route.call_count == 0` — the point is that no
   request was made, not merely that no data came back.
-- Live tests carry `@pytest.mark.live` and are excluded in CI.
+- Live tests carry `@pytest.mark.live`. On pull requests and pushes to `main`
+  they do not run: the `test` job excludes them with `-m "not live"`, and the
+  `live` job of `ci.yml` runs only on the schedule and on `workflow_dispatch`
+  (see *The live suite* below). A change to a tool's return shape, error path
+  or text can therefore break `tests/test_live.py` without any check on the PR
+  showing it — run `PYTHONPATH=src pytest tests/ -m live` once before opening
+  the PR.
 - Fixtures must contain **no real personal data**. Stubs get there by
   anonymising: invented placeholders, consistently. Recordings are not
   anonymised; they stay free of personal data through what is recorded — only

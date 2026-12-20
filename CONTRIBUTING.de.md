@@ -87,9 +87,23 @@ Standard zu belassen.
 - Python 3.11+, Type Hints erforderlich.
 - Ruff, Zeilenlänge 100.
 - Den bestehenden MCPServer-/Pydantic-v2-Mustern in `server.py` folgen: ein
-  Pydantic-Input-Modell pro Tool, deutsche Docstrings im Google-Stil, Tools
-  geben `str` zurück und werfen nie — Fehler kommen als erklärende Meldungen
-  zurück.
+  Pydantic-Input-Modell pro Tool, deutsche Docstrings im Google-Stil.
+- Tools sind mit `-> str` typisiert, und was sie zurückgeben, ist ein Ergebnis
+  (`isError: false`). Kann ein Tool keine Daten liefern, wirft es stattdessen
+  `ToolError` (seit 0.24.0, `OBS-001`), und der Client sieht `isError: true`:
+  Verweigerungen (gesperrte Rubrik, unbekannter Code, ein von der Quelle still
+  verworfener Filter, verweigerter Egress) enden in `_provenance: refused`,
+  Quellenausfälle (HTTP-Fehler, Timeout, keine Verbindung, nicht parsebares
+  XML) in `_provenance: degraded`. Die Meldung ist der ganze Umschlag —
+  Attribution, Satz, Fusszeile —, nie ein nackter Satz: gebaut mit
+  `_note(...)` oder `_handle_error(e)` aus `_envelope.py`.
+- Alles andere ist ein Ergebnis, mit seiner Fusszeile: eine leere Trefferliste
+  (mit dem handlungsleitenden `empty_note`), eine Erklärung, die selbst die
+  Antwort ist (`gazette_search_procurement` für einen Kanton ohne
+  Beschaffungsrubrik, `_provenance: no_call`), Volltexte, die
+  `gazette_search_detailed` zurückhält (in `withheld_ids` aufgeführt; die
+  Trefferliste gilt), und `gazette_source_status`, wenn es die Quelle als
+  unerreichbar meldet.
 - Neue Tools brauchen Tests. Tools, die Rubriken berühren, brauchen
   Allow-List-Tests.
 
@@ -115,7 +129,13 @@ Standard zu belassen.
 - Auf die ausgehende Query mit `route.calls[0].request.url.params` prüfen.
 - Für alles Gesperrte `route.call_count == 0` prüfen — der Punkt ist, dass kein
   Request gestellt wurde, nicht bloss, dass keine Daten zurückkamen.
-- Live-Tests tragen `@pytest.mark.live` und sind in der CI ausgeschlossen.
+- Live-Tests tragen `@pytest.mark.live`. Bei Pull Requests und Pushes auf
+  `main` laufen sie nicht: Der Job `test` schliesst sie mit `-m "not live"`
+  aus, und der Job `live` in `ci.yml` läuft nur nach Zeitplan und auf
+  `workflow_dispatch` (siehe «Die Live-Suite» unten). Wer Rückgabeform,
+  Fehlerpfad oder Text eines Tools ändert, kann deshalb `tests/test_live.py`
+  brechen, ohne dass ein Check am PR es zeigt — vor dem PR einmal
+  `PYTHONPATH=src pytest tests/ -m live` fahren.
 - Fixtures dürfen **keine echten Personendaten** enthalten. Stubs kommen
   durch Anonymisieren dahin: erfundene Platzhalter, konsistent. Aufzeichnungen
   sind nicht anonymisiert; sie bleiben frei von Personendaten durch das, was
