@@ -81,6 +81,11 @@ cd amtsblatt-mcp
 pip install -e ".[dev]"
 ```
 
+Das Repository hat kein Lockfile: Es gelten die Versionsspannen in
+`pyproject.toml`, hier genauso wie in der CI und bei `pip install` / `uvx`.
+Warum, und was das für eine Änderung heisst:
+[CONTRIBUTING.de.md](CONTRIBUTING.de.md#abhängigkeiten).
+
 ## Konfiguration
 
 ### Claude Desktop

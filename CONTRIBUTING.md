@@ -34,6 +34,26 @@ Steps 2 and 4–8 are the commands CI runs, in its order;
 the Docker image and runs gitleaks (`security.yml`); neither is part of this
 list.
 
+## Dependencies
+
+There is no lockfile. The version ranges in `pyproject.toml` are the contract,
+and every install path resolves them afresh: CI (`pip install -e ".[dev]"`),
+the Docker image (`pip install .`) and every user (`pip install` or `uvx`,
+from the PyPI wheel, which carries no lock). CI therefore tests the newest
+versions the ranges allow — the same ones a user gets that day. That is how
+the break in `mcp` 2.4.0 showed up on 19.12.2026, the day after its release.
+
+- Change dependencies in `pyproject.toml` and nowhere else. Upper bounds such
+  as `mcp[cli]<3` are deliberate: a new major version is taken on purpose, by
+  raising the bound, not by a resolver.
+- Pin exactly only where a local run must reproduce CI to the version — today
+  that is `ruff` in the `dev` extra.
+- Do not commit a `uv.lock`. `uv run` and `uv sync` create one locally, which
+  is why it is in `.gitignore`. A lockfile that no install path reads goes
+  stale without anyone noticing: the last one still said 0.23.0 after the
+  0.24.0 release, and Dependabot's ruff bump of 01.12.2026 (ecosystem `pip`)
+  had changed `pyproject.toml` only.
+
 ## Changing the rubric allow-list
 
 **This is the one change that needs more than a passing test suite.**

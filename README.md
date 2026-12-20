@@ -80,6 +80,10 @@ cd amtsblatt-mcp
 pip install -e ".[dev]"
 ```
 
+The repository has no lockfile: the version ranges in `pyproject.toml` apply,
+here just as in CI and for `pip install` / `uvx`. Why, and what that means for
+a change: [CONTRIBUTING.md](CONTRIBUTING.md#dependencies).
+
 ## Configuration
 
 ### Claude Desktop

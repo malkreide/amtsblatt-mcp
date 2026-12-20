@@ -29,6 +29,21 @@ Werkzeuge sind unverändert, die Hashes nicht (siehe *Tool Definition Changes*).
   während `tool-hashes.json` die alte beschrieb. Die Untergrenze bindet den
   Fingerabdruck wieder an das SDK, das ihn erzeugt.
 
+### Removed
+
+- **`uv.lock`.** Kein Installationsweg las es — CI `pip install -e ".[dev]"`,
+  Docker `pip install .`, Nutzende `pip install`/`uvx` aus dem Wheel — und kein
+  Gate prüfte es. Entsprechend war es still veraltet: `uv lock --check` schlug
+  schon auf `main` fehl, das Lock nannte Paketversion 0.23.0, `mcp` 2.0.0 und
+  `ruff` 0.16.9 (Pin: 0.17.6). Der ruff-Bump von Dependabot vom 01.12.2026
+  (Ökosystem `pip`) hatte nur `pyproject.toml` geändert, das Release 0.24.0 das
+  Lock nicht nachgeführt. Ein Lock, aus dem CI und Docker installieren, hätte die
+  CI zudem blind gemacht für neue SDK-Versionen innerhalb der Spannen — genau
+  die, die Nutzende über `uvx` am selben Tag bekommen; der Bruch durch `mcp`
+  2.4.0 wurde am 19.12.2026 nur sichtbar, weil die CI frisch auflöst. Es
+  gelten die Spannen in `pyproject.toml`. `uv.lock` steht jetzt in
+  `.gitignore`; CONTRIBUTING und README (je de/en) sagen es.
+
 ### Fixed
 
 - **Die READMEs beschreiben die Fixtures, wie sie sind.** Dort hiess es,
