@@ -236,11 +236,11 @@ async def test_protocol_error_carries_a_standardised_code() -> None:
 async def test_no_protocol_error_falls_outside_the_standard_codes() -> None:
     """The general form, so a regression to code 0 cannot pass unnoticed.
 
-    `get_prompt` answers `-32603` (INTERNAL_ERROR) rather than something
-    prompt-specific. In range, so it passes — but worth naming as imprecise: the
-    request was well-formed and named a prompt that does not exist, which is
-    nearer INVALID_PARAMS than an internal fault. Asserted against the range as
-    well as the literals, so the imprecision is recorded without being frozen.
+    Up to `mcp` 2.3.0, `get_prompt` answered `-32603` (INTERNAL_ERROR), which
+    this test recorded as imprecise: the request was well-formed and named a
+    prompt that does not exist, which is nearer INVALID_PARAMS than an internal
+    fault. 2.4.0 made exactly that correction and answers `-32602`. The literals
+    follow the SDK; the range check is what must hold across versions.
     """
     async with Client(mcp) as client:
         codes = []
@@ -252,7 +252,7 @@ async def test_no_protocol_error_falls_outside_the_standard_codes() -> None:
                 await call()
             codes.append(exc.value.error.code)
 
-    assert codes == [-32602, -32603]
+    assert codes == [-32602, -32602]
     assert all(c in PROTOCOL_ERROR_CODES for c in codes), codes
     assert 0 not in codes, "code 0 is back — OBS-001 has regressed to the 1.x behaviour"
 
@@ -261,9 +261,10 @@ async def test_protocol_error_message_leaks_nothing_internal() -> None:
     """OBS-002 again, on the path that got *more* conservative in 2.0.
 
     1.x answered `get_prompt` with the raw `ValueError` text ("Unknown prompt:
-    nope"). 2.0 answers "Internal server error" and keeps the detail
-    server-side. Less helpful to a developer reading logs, better for a boundary
-    that faces a model.
+    nope"). 2.0 to 2.3 answered "Internal server error" and kept the detail
+    server-side. 2.4.0 answers "Unknown prompt: no_such_prompt" again, now as
+    INVALID_PARAMS. That echoes only the name the client itself sent, so it is
+    not a leak; what must not appear is anything the client did not send.
     """
     async with Client(mcp) as client:
         with pytest.raises(MCPError) as exc:

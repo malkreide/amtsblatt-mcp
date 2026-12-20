@@ -341,7 +341,7 @@ Authentifizierung, daher wird kein Bulk-Dump gepflegt.
 | **Wer entscheidet** | Über HTTP der `MCP-Protocol-Version`-Header jeder Anfrage: `2026-07-28` wird als in sich geschlossene Anfrage ohne Handshake und ohne Session bedient; ein Wert der Handshake-Ära oder kein Header führt in den `initialize`-Pfad. Über stdio die erste Anfrage des Clients: eine `server/discover`-Probe öffnet eine moderne Verbindung. |
 | **`serverInfo`** | Name `amtsblatt_mcp` und die Paketversion, im `_meta` jedes modernen Resultats |
 | **Gepinnt in** | `MCP_PROTOCOL_VERSION` in [`_app.py`](src/amtsblatt_mcp/_app.py), re-exportiert über `server.py` |
-| **SDK** | `mcp[cli]>=2.0.0,<3` |
+| **SDK** | `mcp[cli]>=2.4.0,<3` |
 | **Cache-Hinweise** | `tools/list` und `server/discover`: `ttlMs` 300000, `cacheScope` `public` |
 
 Das MCP-Python-SDK handelt die Protokollversion in der Session-Schicht aus und
