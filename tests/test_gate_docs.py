@@ -15,7 +15,7 @@ Die Erwartung kommt aus `ci.yml`, nicht aus einer Kopie in diesem Test: eine
 fest verdrahtete Liste hier waere eine weitere Stelle, die mitwandern muesste.
 Geprueft wird eine Richtung: Was die CI faehrt, muss die Doku nennen. Die
 Gegenrichtung bleibt frei, weil die Doku zu Recht mehr nennt, etwa
-`pytest -m live`, das die CI nur nachts und mit anderen Flags faehrt.
+`pytest -m live`, das die CI nur nach Zeitplan und mit anderen Flags faehrt.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ GATE_JOBS = ("test", "allowlist")
 # ist Pflicht: Ohne diese Einordnung fiele ein neuer Job still aus der Pruefung.
 NICHT_LOKAL = {
     "docker": "baut das Image und prueft dessen Haertung; braucht Docker, nicht die venv",
-    "live": "laeuft nur nachts oder von Hand gegen die echte Quelle; kein PR-Gate",
+    "live": "laeuft nur nach Zeitplan oder von Hand gegen die echte Quelle; kein PR-Gate",
 }
 
 # Wo jedes Dokument seine Gate-Befehle fuehrt: Datei und Ueberschrift.

@@ -486,9 +486,9 @@ Two checks run only in CI: the `docker` job (image hardening) and gitleaks
 PYTHONPATH=src pytest tests/ -m live         # hits the real API
 ```
 
-The live suite is not a pull-request gate; CI runs it nightly. Run it before
-a pull request that changes a tool's return shape, error path or text — no
-pull-request check will show the break.
+The live suite is not a pull-request gate; CI runs it on a daily schedule.
+Run it before a pull request that changes a tool's return shape, error path
+or text — no pull-request check will show the break.
 
 The suite covers the mandatory portfolio set: green-rubric search with source
 URL, **blocked rubric → explanation with zero HTTP calls**, canton filtering,

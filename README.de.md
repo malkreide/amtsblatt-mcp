@@ -443,9 +443,10 @@ gitleaks (`security.yml`).
 PYTHONPATH=src pytest tests/ -m live         # gegen die echte API
 ```
 
-Die Live-Suite ist kein Gate für Pull Requests; die CI fährt sie nachts. Wer
-Rückgabeform, Fehlerpfad oder Text eines Werkzeugs ändert, fährt sie vor dem
-Pull Request einmal mit — kein Check am Pull Request zeigt den Bruch.
+Die Live-Suite ist kein Gate für Pull Requests; die CI fährt sie einmal am
+Tag nach Zeitplan. Wer Rückgabeform, Fehlerpfad oder Text eines Werkzeugs
+ändert, fährt sie vor dem Pull Request einmal mit — kein Check am Pull
+Request zeigt den Bruch.
 
 Die Suite deckt den verbindlichen Portfolio-Satz ab: Suche in grüner Rubrik mit
 Quell-URL, **gesperrte Rubrik → Erklärung mit null HTTP-Calls**, Kantonsfilter,
